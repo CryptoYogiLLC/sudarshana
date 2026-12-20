@@ -1,17 +1,24 @@
 {
   "name": "sudarshana",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "An offline learning tool for the Sudarshana Chakra of Vedic astrology: three frames, dasha timing, Shadbala, Bhavabala and Vimshottari.",
   "license": "MIT",
   "private": true,
-  "repository": { "type": "git", "url": "https://github.com/CryptoYogiLLC/sudarshana.git" },
-  "engines": { "node": ">=20" },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/CryptoYogiLLC/sudarshana.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node tools/serve.js",
     "test": "node --test tests/*.test.js",
     "check:ui": "node tests/ui.check.js",
     "check:paths": "node tools/check_paths.js",
-    "build:places": "node tools/build_places.js"
+    "build:places": "node tools/build_places.js",
+    "build:site": "node tools/build_site.js",
+    "check:site": "SITE=1 node tests/ui.check.js"
   },
   "devDependencies": {
     "all-the-cities": "3.1.0",

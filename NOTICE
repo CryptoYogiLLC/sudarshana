@@ -9,6 +9,12 @@ data/places.csv
   package (MIT License, https://github.com/zeke/all-the-cities). Reduced to name, country,
   coordinates and population, with a short list of former names added by tools/build_places.js.
 
+fonts/
+  Marcellus (Copyright 2012 Brian J. Bonislawsky DBA Astigmatic (AOETI)) and Poppins (Copyright 2020
+  The Poppins Project Authors), licensed under the SIL Open Font License 1.1; full text in fonts/OFL.txt.
+  Latin, Latin Extended and Devanagari subsets in WOFF2, from the @fontsource/marcellus and
+  @fontsource/poppins packages, unmodified.
+
 vendor/tz-lookup.js
   tz-lookup 6.1.25 by Darkskyapp, released under CC0 1.0 (public domain dedication),
   https://github.com/darkskyapp/tz-lookup. Included unmodified.

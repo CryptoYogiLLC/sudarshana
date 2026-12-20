@@ -36,6 +36,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check:ui
+      - name: Deployable build, with its security headers
+        run: npm run check:site
 
   hygiene:
     runs-on: ubuntu-latest

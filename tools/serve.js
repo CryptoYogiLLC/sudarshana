@@ -5,8 +5,8 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.PORT || 8000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.csv': 'text/csv; charset=utf-8',
-  '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
-const SERVED = /^\/(index\.html|[a-z]+\.js|vendor\/[\w.-]+\.js|data\/[\w.-]+\.csv)$/;
+  '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
+const SERVED = /^\/(index\.html|[a-z]+\.js|vendor\/[\w.-]+\.js|data\/[\w.-]+\.csv|fonts\/[\w.-]+\.(woff2|txt))$/;
 
 http.createServer((req, res) => {
   let url;

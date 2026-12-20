@@ -26,9 +26,17 @@ app.js  (reads all of the above, draws the page, stores charts)
 `localStorage["sudarshana.v2"]`: `{ v: 2, charts, current, opt: { moon, nodes, ayanamsa, node }, learn: { done, step } }`.
 Nothing leaves the browser.
 
+## Deployable build
+
+`tools/build_site.js` copies the page's files (HTML, scripts, `fonts/`, `vendor/`, `data/`) into `site/` and
+writes `site/_headers`: a content security policy that allows only the site's own files (the one inline script
+by its hash), plus caching for the data and fonts. `wrangler.jsonc` deploys `site/` to Cloudflare as static files.
+
 ## Tests
 
 - `tests/*.test.js` (node:test): positions against Swiss Ephemeris fixtures, strength and periods against PyJHora
   fixtures, places, readings.
 - `tests/ui.check.js` (Playwright): serves the page on 127.0.0.1, blocks every other host, and drives both modes,
-  the place picker, saving, the glossary, and the 400 px layout.
+  the place picker, saving, the glossary, and the 400 px layout. With `SITE=1` (`npm run check:site`) it builds
+  `site/`, serves it with the `_headers` rules and a compressed places file, and runs the same checks, so a
+  security-policy violation fails the build.
