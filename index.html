@@ -95,6 +95,8 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
 .foot{border-top:1px solid #ffffff1a}
 .warn{color:var(--bad)}
+.brief{margin:0 0 18px}.brief h3{margin:0 0 6px}.brief ul{margin:8px 0;padding-left:1.2em}.brief li{margin:4px 0}
+button.hlink{min-height:0;padding:0 2px;border:0;border-radius:4px;background:none;color:var(--lagna);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 button.term{min-height:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-decoration:underline dotted var(--lagna);text-decoration-thickness:2px;text-underline-offset:4px;cursor:help}
 button.term:hover{background:none;color:var(--lagna)}
 #learnBox h2{margin-top:4px}
@@ -284,6 +286,7 @@ body[data-mode=mychart] #learnSec{display:none}
   <p class="kicker">Connected across 3 rings</p>
   <h2 id="convTitle">Where the three frames agree</h2>
   <p id="convLead">A house says more when all three frames say the same thing about it. Each cell scores one house from one frame. Tap a cell to see why.</p>
+  <div class="panel brief" id="brief" aria-labelledby="briefH"></div>
   <div class="tool t14">
    <div class="scroll"><table id="conv" class="stack"></table></div>
    <div class="panel" id="convWhy"></div>

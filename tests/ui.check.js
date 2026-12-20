@@ -172,15 +172,22 @@ async function pickPlace(page, q) {
       await page.click('#birth button[type=submit]'); await page.waitForTimeout(200);
       const mineChips = await page.textContent('#chartChips');
       await page.goto(base + 'index.html#learn-1'); await page.waitForTimeout(300);
-      ok(/Step 1 of 7/.test(await page.textContent('#learnBox')), 'learn-1 loads step 1');
+      ok(/Step 1 of 8/.test(await page.textContent('#learnBox')), 'learn-1 loads step 1');
       ok(/Lagna Mesh/.test(await page.textContent('#chartChips')), 'lessons use the sample chart (Lagna Mesh)');
       const seen = {};
       const collect = async n => { for (const t of await page.$$eval('#learnBox .term', b => b.map(x => x.dataset.term))) if (!(t in seen)) seen[t] = n; };
       await collect(1);
-      for (let n = 2; n <= 7; n++) { await page.click('#learnNext'); await page.waitForTimeout(100); ok(new RegExp(`Step ${n} of 7`).test(await page.textContent('#learnBox')), `Next reaches step ${n}`); await collect(n); }
-      ok(page.url().endsWith('#learn-7'), 'hash follows the step');
+      for (let n = 2; n <= 8; n++) { await page.click('#learnNext'); await page.waitForTimeout(100); ok(new RegExp(`Step ${n} of 8`).test(await page.textContent('#learnBox')), `Next reaches step ${n}`); await collect(n); }
+      ok(page.url().endsWith('#learn-8'), 'hash follows the step');
       await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150); // focus is on Next: arrow keys move
-      ok(/Step 6 of 7/.test(await page.textContent('#learnBox')), 'arrow key goes back');
+      ok(/Step 7 of 8/.test(await page.textContent('#learnBox')), 'arrow key goes back');
+      ok(/The sample chart in brief/.test(await page.textContent('#brief')), 'brief titled for the sample chart in Learn mode');
+      ok(/Clearest strengths: houses 6 .* and 11 /.test(await page.textContent('#brief')), 'brief names houses 6 and 11: ' + (await page.textContent('#brief')).trim().slice(0, 120));
+      await page.goto(base + 'index.html#learn-8'); await page.waitForTimeout(200);
+      await page.click('#brief [data-bh="11"] >> nth=0'); await page.waitForTimeout(100);
+      ok(/House 11 from/.test(await page.textContent('#convWhy')), 'a house number in the brief opens that house in the table');
+      ok(await page.evaluate(() => document.activeElement.matches('#conv .cell[data-h="11"]')), 'focus moves to the house 11 cell');
+      ok(/done/i.test(await page.textContent('#learnTask')), 'tapping a house in the brief completes step 8');
       await page.goto(base + 'index.html#learn-3'); await page.waitForTimeout(200);
       ok(!/done/i.test(await page.textContent('#learnTask')), 'step 3 not done yet');
       await page.click('#wheel [data-planet=sa]');
@@ -199,6 +206,7 @@ async function pickPlace(page, q) {
       ok(true, `glossary opened for ${terms.length} terms`);
       await page.goto(base + 'index.html#mychart'); await page.waitForTimeout(200);
       ok((await page.textContent('#chartChips')) === mineChips, 'the saved chart returns in My chart mode');
+      ok(/Your chart in brief/.test(await page.textContent('#brief')), 'brief titled for your chart in My chart mode');
       ok(errors.length === 0, 'no page errors (learn) ' + errors.join(' | '));
       await ctx.close();
     }

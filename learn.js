@@ -1,4 +1,4 @@
-/* Learn mode: seven steps over the reel's sample chart, and a glossary. Fixed copy; no chart data here.
+/* Learn mode: eight steps over the reel's sample chart, and a glossary. Fixed copy; no chart data here.
    setup(x) and task.done(x) receive x = { st, ev, act }: st is the explorer state, ev the actions the learner has
    taken since the step opened ({ type, ... }), act the explorer controls (select, asp, dasha, age, cell). */
 (function (root) {
@@ -79,10 +79,17 @@
     },
     {
       id: 'learn-7', title: 'Strength beside agreement',
-      body: `<p>Agreement says a theme is promised; strength says whether the planets carrying it can deliver. ${t('shadbala', 'Shadbala')} adds six parts of a planet’s strength and ${t('bhavabala', 'Bhavabala')} the strength of each house, in ${t('virupa', 'virupas')}, 60 to one ${t('rupa', 'rupa')}, against classical minimums.</p><p>Strength never changes the frame scores. Where they pull apart, the table says so: “strong agreement, weak delivery” or the reverse. In the sample chart house 6 has all three frames in support but its Bhavabala is just under the minimum.</p><p class="small mute">That is the whole method. Switch to My chart to see your own, and read the Method section at the foot of the page for how every figure is worked out.</p>`,
+      body: `<p>Agreement says a theme is promised; strength says whether the planets carrying it can deliver. ${t('shadbala', 'Shadbala')} adds six parts of a planet’s strength and ${t('bhavabala', 'Bhavabala')} the strength of each house, in ${t('virupa', 'virupas')}, 60 to one ${t('rupa', 'rupa')}, against classical minimums.</p><p>Strength never changes the frame scores. Where they pull apart, the table says so: “strong agreement, weak delivery” or the reverse. In the sample chart house 6 has all three frames in support but its Bhavabala is just under the minimum.</p>`,
       setup: x => { x.act.dasha(false); },
       task: { prompt: 'In the table, tap a cell in a house with a delivery note.', done: x => x.ev.some(e => e.type === 'cell' && x.st.deliv[e.h - 1].note) },
       target: 'convergence',
+    },
+    {
+      id: 'learn-8', title: 'Reading the chart as a whole',
+      body: `<p>To sum a chart up, read the table in this order. First the houses where all three frames agree: those are its clearest themes, for good or for care. Then the houses where two of three agree: real tendencies, but softer. Then the delivery notes, which say where strength backs a theme up or holds it back. Last, timing: a strongly marked house says the most in the years when the Sudarshana cycle reaches it.</p><p>The panel above the table, “in brief”, does this for you. In the sample chart houses 6 and 11 have support from all three frames, houses 1, 8, 10 and 12 pressure from all three, and house 6 carries a delivery note: promised, but with little strength behind it.</p><p class="small mute">That is the whole method. Switch to My chart to see your own, and read the Method section at the foot of the page for how every figure is worked out.</p>`,
+      setup: x => { x.act.select('planet', 'sa'); x.act.dasha(false); },
+      task: { prompt: 'In the panel “The sample chart in brief”, tap a house number to see its scores in the table.', done: x => x.ev.some(e => e.type === 'brief') },
+      target: 'brief',
     },
   ];
 

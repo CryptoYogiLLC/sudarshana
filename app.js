@@ -45,6 +45,7 @@ function recompute() {
   st.future = st.c.jd > now;
   const a = Math.max(0, (now - st.c.jd) / 365.2425);
   if (!st.ageTouched) st.age = Math.min(a, 108);
+  st.ageNow = st.future ? null : a;
   renderAll();
 }
 
@@ -208,6 +209,22 @@ function renderConv() {
    ${st.deliv[h - 1].note ? `<p class="small deliv" style="margin:6px 0 0"><b>${esc(st.deliv[h - 1].note)}:</b> ${st.deliv[h - 1].why.map(esc).join('; ')}.</p>` : ''}`;
 }
 
+function renderBrief() {
+  const lines = J.read.briefText(J.read.brief(st.meter, st.deliv, st.ageNow), HOUSES);
+  const link = h => `<button type="button" class="hlink" data-bh="${h}" aria-label="Show house ${h} in the table">${h}</button>`;
+  $('brief').innerHTML = `<h3 id="briefH">${st.mode === 'learn' ? 'The sample chart in brief' : 'Your chart in brief'}</h3>
+   <ul>${lines.map(l => `<li>${esc(l).replace(/\[\[(\d+)\]\]/g, (_, h) => link(h))}</li>`).join('')}</ul>
+   <p class="small mute" style="margin:0">Read these as where the classical method puts its weight, not as predictions. Tap a house number to see its scores in the table.</p>`;
+}
+$('brief').addEventListener('click', e => {
+  const b = e.target.closest('[data-bh]'); if (!b) return;
+  const h = +b.dataset.bh, m = st.meter[h - 1], per = st.sd.houses[h - 1].per, sgn = m.pressure > m.support ? -1 : 1;
+  const ri = per.reduce((best, p, i) => p.score * sgn > per[best].score * sgn ? i : best, 0);
+  st.cell = { h, ri }; renderConv(); logEv({ type: 'brief', h }); checkTask();
+  const cell = document.querySelector(`#conv .cell[data-h="${h}"][data-ri="${ri}"]`);
+  cell.focus({ preventScroll: true }); cell.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+});
+
 /* ---------- timing ---------- */
 const fmtDate = jd => J.jdToDate(jd).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 const VCOL = { ke: '#c9b8ff', ve: '#ffd1e0', su: '#ff8a3d', mo: '#b9c7ff', ma: '#ff6f91', ra: '#8fd3c7', ju: '#f4c45a', sa: '#9aa6d8', me: '#a8e6a1' };
@@ -333,7 +350,7 @@ function renderGyroPick() {
 }
 
 /* ---------- all ---------- */
-function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderConv(); renderTiming(); renderBala(); renderGyroPick(); drawGyro(); }
+function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderBrief(); renderConv(); renderTiming(); renderBala(); renderGyroPick(); drawGyro(); }
 
 /* ---------- events ---------- */
 function choose(el) {

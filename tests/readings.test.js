@@ -69,3 +69,36 @@ test('delivery: strong agreement over a weak house gets a note', () => {
   }
   assert.ok(found > 0, 'at least one case in the fixtures');
 });
+
+const THEMES = ['', 'Self, body, vitality', 'Wealth, family, speech', 'Courage, siblings, effort', 'Home, mother, comfort',
+  'Children, intellect, merit', 'Enemies, illness, service, debt', 'Partner, marriage, trade', 'Longevity, crises, hidden matters',
+  'Fortune, dharma, father, teachers', 'Career, action, status', 'Gains, income, networks', 'Loss, expense, release, foreign lands'];
+const plain = s => s.replace(/\[\[(\d+)\]\]/g, '$1');
+
+test('brief groups houses by how many frames agree, and names the running year', () => {
+  const m = R.meter(sd), d = R.delivery(c, sd, S.shadbala(c), S.bhavabala(c));
+  const b = R.brief(m, d, 17.3); // 17 years old: year 18 of life, house 6
+  assert.deepEqual(b.clearest, { support: [6, 11], pressure: [1, 8, 10, 12] });
+  assert.deepEqual(b.leaning, { support: [3], pressure: [4, 5, 7, 9] });
+  assert.deepEqual(b.delivery, d.filter(x => x.note).map(x => ({ h: x.h, note: x.note })));
+  assert.ok(b.delivery.some(x => x.h === 6 && x.note === 'strong agreement, weak delivery'));
+  assert.deepEqual(b.year, { yearNo: 18, yh: 6, side: 'support', n: 3 });
+  assert.deepEqual(R.brief(m, d, 0).year, { yearNo: 1, yh: 1, side: 'pressure', n: 3 });
+  assert.deepEqual(R.brief(m, d, 1.5).year, { yearNo: 2, yh: 2, side: null, n: 1 }); // house 2: 1 of 3, background
+  assert.equal(R.brief(m, d, null).year, null);
+});
+
+test('briefText says it in plain words, house numbers marked for linking', () => {
+  const m = R.meter(sd), d = R.delivery(c, sd, S.shadbala(c), S.bhavabala(c));
+  const lines = R.briefText(R.brief(m, d, 17.3), THEMES), txt = lines.map(plain);
+  assert.equal(txt[0], 'Clearest strengths: houses 6 (enemies, illness, service, debt) and 11 (gains, income, networks), supported from all three frames.');
+  assert.equal(txt[1], 'Needs the most care: houses 1 (self, body, vitality), 8 (longevity, crises, hidden matters), 10 (career, action, status) and 12 (loss, expense, release, foreign lands), under pressure from all three frames.');
+  assert.equal(txt[2], 'Leaning to support, 2 of 3 frames: house 3 (courage).');
+  assert.equal(txt[3], 'Leaning to pressure, 2 of 3 frames: houses 4 (home), 5 (children), 7 (partner) and 9 (fortune).');
+  assert.ok(txt.some(t => t.startsWith('Strong agreement, weak delivery: house 6.')), txt.join('\n'));
+  assert.equal(txt[txt.length - 1], 'This year, year 18 of life, belongs to house 6 in the Sudarshana cycle: all three frames support it, so its themes come forward now.');
+  assert.ok(lines[0].includes('[[6]]') && lines[0].includes('[[11]]'), 'house numbers are marked');
+  // nothing at 3 of 3 and no year: say so plainly
+  const empty = R.briefText({ clearest: { support: [], pressure: [] }, leaning: { support: [], pressure: [] }, delivery: [], year: null }, THEMES);
+  assert.deepEqual(empty.map(plain), ['No house has all three frames on one side: read the 2 of 3 rows in the table first.']);
+});

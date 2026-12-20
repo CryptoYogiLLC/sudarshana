@@ -5,14 +5,16 @@ An offline, in-browser learning tool for the **Sudarshana Chakra** of Vedic astr
 Moon and the Sun), steps through the twelve-year Sudarshana dasha, and shows planetary strength (Shadbala),
 house strength (Bhavabala) and Vimshottari periods alongside.
 
-It is built for beginners learning without a teacher: a seven-step guided lesson on a sample chart, a glossary
+It is built for beginners learning without a teacher: an eight-step guided lesson on a sample chart, a glossary
 of 27 terms, and a "My chart" mode where you enter a birthplace by name instead of latitude and longitude.
 
 > This is the classical system on its own terms. Astrology has no scientific support for predicting events.
 
 ## Features
 
-- **Learn mode:** seven short steps on a sample chart, each with a small task; terms open a plain-language glossary.
+- **Learn mode:** eight short steps on a sample chart, each with a small task; terms open a plain-language glossary.
+- **Your chart in brief:** a plain-language summary above the agreement table: the clearest themes, the 2 of 3
+  tendencies, the delivery notes and the house of the running Sudarshana year, each house number linked to its row.
 - **My chart:** type a town or city (135,000 places, searched offline, including former names such as Bombay or
   Madras); the time zone and the UTC offset in force on the birth date are found for you, with a prompt when
   a clock change makes the time ambiguous. Charts are saved in your browser only.
