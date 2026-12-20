@@ -3,7 +3,7 @@
 const { execSync } = require('child_process');
 const ALLOWED = [
   /^(index\.html|[a-z]+\.js)$/,
-  /^vendor\/[\w.-]+\.js$/, /^data\/[\w.-]+\.csv$/, /^fonts\/[\w.-]+\.(woff2|txt)$/,
+  /^vendor\/[\w.-]+\.js$/, /^data\/[\w.-]+\.txt$/, /^fonts\/[\w.-]+\.(woff2|txt)$/,
   /^tests\/[\w.-]+\.js$/, /^tests\/fixtures\/[\w.-]+\.json$/,
   /^tools\/[\w.-]+\.(js|py|sh)$/,
   /^docs\/[\w./-]+\.(md|png)$/,

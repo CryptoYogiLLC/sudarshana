@@ -6,7 +6,7 @@ useDefault = true
 [allowlist]
 description = "Generated data and vendored code"
 paths = [
-  '''data/places\.csv''',
+  '''data/places\.txt''',
   '''vendor/.*\.js''',
   '''tests/fixtures/.*\.json''',
   '''package-lock\.json''',

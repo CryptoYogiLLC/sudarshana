@@ -17,7 +17,7 @@ function parseHeaders(txt) { // Cloudflare _headers: a path pattern line, then i
   }
   return rules;
 }
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.csv': 'text/csv', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.csv': 'text/csv', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 const checks = [];
 let failed = 0;
 const ok = (cond, msg) => { if (cond) console.log('ok  ', msg); else { failed++; console.log('FAIL', msg); } };
@@ -30,9 +30,9 @@ function serve() {
       const url = new URL(req.url, 'http://x').pathname, extra = {};
       for (const r of RULES) if (r.re.test(url)) Object.assign(extra, r.h);
       if (SITE && path.basename(p) === '_headers') { rsp.writeHead(404); rsp.end(); return; }
-      if (SITE && p.endsWith('.csv') && /gzip/.test(req.headers['accept-encoding'] || '')) {
+      if (SITE && /[\\/]data[\\/]/.test(p) && /gzip/.test(req.headers['accept-encoding'] || '')) {
         const body = zlib.gzipSync(fs.readFileSync(p)); // compressed length in content-length, as some CDNs send
-        rsp.writeHead(200, { ...extra, 'content-type': TYPES['.csv'], 'content-encoding': 'gzip', 'content-length': body.length });
+        rsp.writeHead(200, { ...extra, 'content-type': TYPES['.txt'], 'content-encoding': 'gzip', 'content-length': body.length });
         rsp.end(body); return;
       }
       rsp.writeHead(200, { ...extra, 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'content-length': fs.statSync(p).size });

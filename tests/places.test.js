@@ -1,7 +1,7 @@
 const test = require('node:test'), assert = require('node:assert');
 const fs = require('fs'), path = require('path');
 const Places = require('../places.js');
-const L = Places.parse(fs.readFileSync(path.join(__dirname, '../data/places.csv'), 'utf8'));
+const L = Places.parse(fs.readFileSync(path.join(__dirname, '../data/places.txt'), 'utf8'));
 const { search, zoneAt, offsetFor } = Places;
 
 test('parse reads every row with numbers', () => {

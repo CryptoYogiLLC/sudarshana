@@ -36,7 +36,7 @@ project is MIT. Use them only to produce numbers to test against.
 ## Rebuilding the places file
 
 ```bash
-npm run build:places               # rewrites data/places.csv and vendor/tz-lookup.js
+npm run build:places               # rewrites data/places.txt and vendor/tz-lookup.js
 ```
 
 Add former or alternative names to the `ALIASES` table in `tools/build_places.js`.

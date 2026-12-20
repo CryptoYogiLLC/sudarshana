@@ -12,7 +12,7 @@ app.js  (reads all of the above, draws the page, stores charts)
 
 ## Data flow
 
-1. **Input** (`app.js`): birth date, time and place. `places.js` searches `data/places.csv` (fetched once, on
+1. **Input** (`app.js`): birth date, time and place. `places.js` searches `data/places.txt` (fetched once, on
    first use, with progress), finds the zone with tz-lookup and the offset for that date with `Intl`.
 2. **Chart** (`engine.js`): `chart({y, m, d, hour, tz, lat, lon}, {ayanamsa, node})` returns positions, the three
    frames, aspects and house scores.
