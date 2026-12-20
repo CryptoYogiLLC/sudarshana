@@ -1,9 +1,23 @@
 // Browser check for the page: node tests/ui.check.js [--shots DIR]. Exits non-zero on the first failure.
 // Served over http://127.0.0.1 because browsers refuse fetch() of data files from file:// pages.
-const http = require('http'), fs = require('fs'), path = require('path');
+// SITE=1 checks the deployable build instead (npm run check:site): it serves site/ with the rules from its
+// _headers file and compresses the places file the way a CDN does, so the security policy is tested too.
+const http = require('http'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const { chromium } = require('playwright');
-const ROOT = path.join(__dirname, '..');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.csv': 'text/csv', '.css': 'text/css', '.json': 'application/json' };
+const SITE = !!process.env.SITE;
+if (SITE) require('child_process').execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'build_site.js')], { stdio: 'inherit' });
+const ROOT = SITE ? path.join(__dirname, '..', 'site') : path.join(__dirname, '..');
+const RULES = SITE ? parseHeaders(fs.readFileSync(path.join(ROOT, '_headers'), 'utf8')) : [];
+function parseHeaders(txt) { // Cloudflare _headers: a path pattern line, then indented "Name: value" lines
+  const rules = [];
+  for (const line of txt.split('\n')) {
+    if (!line.trim()) continue;
+    if (!/^\s/.test(line)) rules.push({ re: new RegExp('^' + line.trim().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'), h: {} });
+    else { const i = line.indexOf(':'); rules[rules.length - 1].h[line.slice(0, i).trim()] = line.slice(i + 1).trim(); }
+  }
+  return rules;
+}
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.csv': 'text/csv', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2' };
 const checks = [];
 let failed = 0;
 const ok = (cond, msg) => { if (cond) console.log('ok  ', msg); else { failed++; console.log('FAIL', msg); } };
@@ -13,7 +27,15 @@ function serve() {
     const s = http.createServer((req, rsp) => {
       const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
       if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
-      rsp.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'content-length': fs.statSync(p).size });
+      const url = new URL(req.url, 'http://x').pathname, extra = {};
+      for (const r of RULES) if (r.re.test(url)) Object.assign(extra, r.h);
+      if (SITE && path.basename(p) === '_headers') { rsp.writeHead(404); rsp.end(); return; }
+      if (SITE && p.endsWith('.csv') && /gzip/.test(req.headers['accept-encoding'] || '')) {
+        const body = zlib.gzipSync(fs.readFileSync(p)); // compressed length in content-length, as some CDNs send
+        rsp.writeHead(200, { ...extra, 'content-type': TYPES['.csv'], 'content-encoding': 'gzip', 'content-length': body.length });
+        rsp.end(body); return;
+      }
+      rsp.writeHead(200, { ...extra, 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'content-length': fs.statSync(p).size });
       fs.createReadStream(p).pipe(rsp);
     }).listen(0, '127.0.0.1', () => res(s));
   });
@@ -29,6 +51,9 @@ async function newPage(browser, base, width = 1280) {
 }
 
 async function pickPlace(page, q) {
+  // record every loading message, to check the progress never reads like "6.8 of 1.9 MB"
+  await page.evaluate(() => { if (window.__msgs) return; window.__msgs = []; const m = document.getElementById('placeMsg');
+    new MutationObserver(() => window.__msgs.push(m.textContent)).observe(m, { childList: true, characterData: true, subtree: true }); });
   await page.fill('#bPlace', '');
   await page.type('#bPlace', q, { delay: 20 });
   await page.waitForSelector('#placeList [role=option]', { timeout: 20000 });
@@ -59,6 +84,10 @@ async function pickPlace(page, q) {
     ok(await page.isVisible('#data'), 'My chart mode shows the birth form');
     await page.fill('#bDate', '2009-12-22'); await page.fill('#bTime', '14:00');
     const first = await pickPlace(page, 'delhi');
+    {
+      const msgs = await page.evaluate(() => window.__msgs), bad = msgs.filter(t => { const m = t.match(/([\d.]+) of ([\d.]+) MB/); return m && +m[1] > +m[2] + 0.05; });
+      ok(msgs.some(t => /places loaded/.test(t)) && bad.length === 0, 'place-list progress never passes its total ' + (bad[0] || ''));
+    }
     ok(/Delhi/.test(first) && /India/.test(first), `first suggestion is Delhi, India (${first.trim()})`);
     ok(Math.abs(+(await page.inputValue('#bLat')) - 28.6) <= 0.1, 'latitude filled');
     ok(+(await page.inputValue('#bTz')) === 5.5, 'offset 5.5 filled');

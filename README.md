@@ -42,6 +42,7 @@ npm test                              # unit tests, no install needed
 npm install                           # once, for the browser check and the data build
 npx playwright install chromium       # once
 npm run check:ui                      # drives the page in a headless browser
+npm run check:site                    # the same against the deployable build, with its security headers
 ```
 
 ## Project layout
@@ -58,7 +59,8 @@ npm run check:ui                      # drives the page in a headless browser
 | `app.js` | The interface and saved charts |
 | `data/places.csv`, `vendor/tz-lookup.js` | Generated data and a vendored library (see NOTICE) |
 | `tests/`, `tools/` | Tests, fixtures, and the scripts that build data and reference values |
-| `docs/` | [Method](docs/METHOD.md) and [architecture](docs/ARCHITECTURE.md) |
+| `fonts/` | Marcellus and Poppins, served with the page (SIL Open Font License) |
+| `docs/` | [Method](docs/METHOD.md), [architecture](docs/ARCHITECTURE.md) and [hosting your own copy](docs/DEPLOY.md) |
 
 ## Contributing
 
@@ -68,7 +70,8 @@ calculation.
 
 ## Licence and credits
 
-Code: [MIT](LICENSE). Place data: GeoNames, CC BY 4.0. Time-zone lookup: tz-lookup, CC0. Details in [NOTICE](NOTICE).
+Code: [MIT](LICENSE). Place data: GeoNames, CC BY 4.0. Time-zone lookup: tz-lookup, CC0. Fonts: SIL Open Font
+License. Details in [NOTICE](NOTICE).
 
 Sources: *Brihat Parashara Hora Shastra* (tr. R. Santhanam); B. V. Raman, *Graha and Bhava Balas*; Paul Schlyter,
 *How to compute planetary positions*. Figures are checked against PyJHora. The idea and visual design follow two

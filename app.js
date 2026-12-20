@@ -417,7 +417,9 @@ function loadPlaces() {
   pl.loading = (async () => {
     const r = await fetch('data/places.csv');
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    const total = +r.headers.get('content-length') || 0, reader = r.body.getReader(), parts = [];
+    // A compressed response gives its compressed size, while the reader counts decompressed bytes: show no total then.
+    const enc = (r.headers.get('content-encoding') || 'identity').toLowerCase();
+    const total = enc === 'identity' ? +r.headers.get('content-length') || 0 : 0, reader = r.body.getReader(), parts = [];
     let got = 0;
     for (;;) {
       const { done, value } = await reader.read(); if (done) break;
