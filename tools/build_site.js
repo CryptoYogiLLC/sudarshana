@@ -3,7 +3,7 @@
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'site');
 const FILES = [...fs.readdirSync(path.join(ROOT, 'fonts')).map(f => 'fonts/' + f), 'index.html', 'engine.js', 'strength.js', 'vimshottari.js', 'readings.js', 'places.js', 'learn.js', 'app.js',
-  'vendor/tz-lookup.js', 'data/places.csv'];
+  'vendor/tz-lookup.js', 'data/places.txt'];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 for (const f of FILES) {

@@ -1,4 +1,4 @@
 * text=auto eol=lf
-data/places.csv -diff linguist-generated
+data/places.txt -diff linguist-generated
 vendor/*.js linguist-vendored
 tests/fixtures/*.json linguist-generated

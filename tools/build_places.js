@@ -1,4 +1,4 @@
-// Builds data/places.csv from all-the-cities@3.1.0 (GeoNames, CC BY 4.0; MIT packaging) and vendors tz-lookup (CC0).
+// Builds data/places.txt (comma-separated; named .txt so CDNs compress it, which they skip for text/csv) from all-the-cities@3.1.0 (GeoNames, CC BY 4.0; MIT packaging) and vendors tz-lookup (CC0).
 // Run from the repository root after: npm i --no-save all-the-cities@3.1.0 tz-lookup
 // The dataset's altName field is nearly empty (76 entries), so former and English names of large places come
 // from the ALIASES table below, keyed by GeoNames cityId.
@@ -49,8 +49,8 @@ for (const c of cities.slice().sort((a, b) => b.population - a.population)) {
   rows.push([q(c.name), q(fold(c.name)), q(alt.join('|')), c.country, q(c.adminCode || ''), lat.toFixed(4), lon.toFixed(4), c.population].join(','));
   n++;
 }
-fs.writeFileSync(path.join(ROOT, 'data/places.csv'), rows.join('\n') + '\n');
+fs.writeFileSync(path.join(ROOT, 'data/places.txt'), rows.join('\n') + '\n');
 const tz = fs.readFileSync(require.resolve('tz-lookup/tz.js'), 'utf8');
 const ver = require('tz-lookup/package.json').version;
 fs.writeFileSync(path.join(ROOT, 'vendor/tz-lookup.js'), `/* tz-lookup ${ver} by Darkskyapp, CC0-1.0 (public domain dedication): https://github.com/darkskyapp/tz-lookup */\n` + tz);
-console.log(n, 'places;', fs.statSync(path.join(ROOT, 'data/places.csv')).size, 'bytes');
+console.log(n, 'places;', fs.statSync(path.join(ROOT, 'data/places.txt')).size, 'bytes');

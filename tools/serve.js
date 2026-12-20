@@ -1,12 +1,12 @@
 // Local static server: npm start, then open http://127.0.0.1:8000 (PORT=xxxx to change).
-// Needed because browsers refuse fetch() of data/places.csv from a file:// page.
+// Needed because browsers refuse fetch() of data/places.txt from a file:// page.
 // Listens on 127.0.0.1 only and serves only the page's own files.
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const PORT = +process.env.PORT || 8000;
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.csv': 'text/csv; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8' };
-const SERVED = /^\/(index\.html|[a-z]+\.js|vendor\/[\w.-]+\.js|data\/[\w.-]+\.csv|fonts\/[\w.-]+\.(woff2|txt))$/;
+const SERVED = /^\/(index\.html|[a-z]+\.js|vendor\/[\w.-]+\.js|data\/[\w.-]+\.txt|fonts\/[\w.-]+\.(woff2|txt))$/;
 
 http.createServer((req, res) => {
   let url;

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.1 — 2026-12-20
+
+- The places list is now `data/places.txt` (same comma-separated format), because CDNs do not compress files
+  served as `text/csv`: a first visit downloads about 1.9 MB instead of 6.8 MB.
+- The page has an icon, so browsers no longer request a missing `favicon.ico`.
+
 ## 2.1.0 — 2026-12-20
 
 - Ready to host on Cloudflare: `npm run build:site` produces the deployable `site/` folder with strict security

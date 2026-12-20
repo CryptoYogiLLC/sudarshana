@@ -57,7 +57,7 @@ npm run check:site                    # the same against the deployable build, w
 | `places.js` | Offline place search, time zone and historical UTC offset |
 | `learn.js` | Lessons and glossary |
 | `app.js` | The interface and saved charts |
-| `data/places.csv`, `vendor/tz-lookup.js` | Generated data and a vendored library (see NOTICE) |
+| `data/places.txt`, `vendor/tz-lookup.js` | Generated data and a vendored library (see NOTICE) |
 | `tests/`, `tools/` | Tests, fixtures, and the scripts that build data and reference values |
 | `fonts/` | Marcellus and Poppins, served with the page (SIL Open Font License) |
 | `docs/` | [Method](docs/METHOD.md), [architecture](docs/ARCHITECTURE.md) and [hosting your own copy](docs/DEPLOY.md) |

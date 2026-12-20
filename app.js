@@ -415,7 +415,7 @@ function loadPlaces() {
   const msg = $('placeMsg');
   msg.textContent = 'Loading the list of places…';
   pl.loading = (async () => {
-    const r = await fetch('data/places.csv');
+    const r = await fetch('data/places.txt');
     if (!r.ok) throw new Error('HTTP ' + r.status);
     // A compressed response gives its compressed size, while the reader counts decompressed bytes: show no total then.
     const enc = (r.headers.get('content-encoding') || 'identity').toLowerCase();
