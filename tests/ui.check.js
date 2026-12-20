@@ -1,0 +1,194 @@
+// Browser check for the page: node tests/ui.check.js [--shots DIR]. Exits non-zero on the first failure.
+// Served over http://127.0.0.1 because browsers refuse fetch() of data files from file:// pages.
+const http = require('http'), fs = require('fs'), path = require('path');
+const { chromium } = require('playwright');
+const ROOT = path.join(__dirname, '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.csv': 'text/csv', '.css': 'text/css', '.json': 'application/json' };
+const checks = [];
+let failed = 0;
+const ok = (cond, msg) => { if (cond) console.log('ok  ', msg); else { failed++; console.log('FAIL', msg); } };
+
+function serve() {
+  return new Promise(res => {
+    const s = http.createServer((req, rsp) => {
+      const p = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
+      if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+      rsp.writeHead(200, { 'content-type': TYPES[path.extname(p)] || 'application/octet-stream', 'content-length': fs.statSync(p).size });
+      fs.createReadStream(p).pipe(rsp);
+    }).listen(0, '127.0.0.1', () => res(s));
+  });
+}
+
+async function newPage(browser, base, width = 1280) {
+  const ctx = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1 });
+  await ctx.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+  const page = await ctx.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => { if (m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource/.test(m.text())) errors.push(m.text()); });
+  return { ctx, page, errors };
+}
+
+async function pickPlace(page, q) {
+  await page.fill('#bPlace', '');
+  await page.type('#bPlace', q, { delay: 20 });
+  await page.waitForSelector('#placeList [role=option]', { timeout: 20000 });
+  const first = await page.textContent('#placeList [role=option]');
+  await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+  return first;
+}
+
+(async () => {
+  const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
+  const browser = await chromium.launch();
+  try {
+    // migration from sudarshana.v1
+    {
+      const { ctx, page, errors } = await newPage(browser, base);
+      await page.goto(base + 'index.html');
+      await page.evaluate(() => { localStorage.clear(); localStorage.setItem('sudarshana.v1', JSON.stringify({ birth: { date: '1990-05-01', time: '06:30', tz: 5.5, lat: 13.0878, lon: 80.2785 }, opt: { moon: 'waxing', nodes: '579' } })); });
+      await page.goto(base + 'index.html#mychart'); await page.reload();
+      ok((await page.textContent('#charts')).includes('My chart'), 'v1 chart migrated as "My chart"');
+      ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sudarshana.v2')).opt.moon) === 'waxing', 'v1 options migrated');
+      ok(errors.length === 0, 'no page errors (migration) ' + errors.join(' | '));
+      await ctx.close();
+    }
+    const { ctx, page, errors } = await newPage(browser, base);
+    await page.goto(base + 'index.html#mychart');
+    await page.evaluate(() => localStorage.clear()); await page.reload();
+    ok(await page.isVisible('#data'), 'My chart mode shows the birth form');
+    await page.fill('#bDate', '2009-12-22'); await page.fill('#bTime', '14:00');
+    const first = await pickPlace(page, 'delhi');
+    ok(/Delhi/.test(first) && /India/.test(first), `first suggestion is Delhi, India (${first.trim()})`);
+    ok(Math.abs(+(await page.inputValue('#bLat')) - 28.6) <= 0.1, 'latitude filled');
+    ok(+(await page.inputValue('#bTz')) === 5.5, 'offset 5.5 filled');
+    ok((await page.textContent('#tzSource')).includes('Asia/Kolkata'), 'offset source names Asia/Kolkata');
+
+    await page.fill('#bDate', '2021-03-14'); await page.fill('#bTime', '02:30');
+    await pickPlace(page, 'new york');
+    const gap = await page.textContent('#tzNote');
+    ok(/clock/i.test(gap), 'gap note mentions the clock change: ' + gap.trim());
+    const offs = await page.$$eval('#tzNote [data-offset]', b => b.map(x => +x.dataset.offset).sort((a, c) => a - c));
+    ok(JSON.stringify(offs) === '[-5,-4]', 'gap offers both offsets ' + JSON.stringify(offs));
+    await page.click('#tzNote [data-offset="-4"]');
+    ok(+(await page.inputValue('#bTz')) === -4, 'choosing an offset fills it');
+
+    await page.fill('#bDate', '1950-01-01'); await page.fill('#bTime', '12:00');
+    await pickPlace(page, 'paris');
+    ok(/before 1970/i.test(await page.textContent('#tzNote')) && /less certain/i.test(await page.textContent('#tzNote')), 'pre-1970 note');
+    await page.fill('#bTz', '0');
+    ok(/entered by you/i.test(await page.textContent('#tzSource')), 'manual offset is labelled');
+
+    await page.fill('#bName', 'Test'); await page.click('#birth button[type=submit]');
+    await page.waitForTimeout(300);
+    ok((await page.textContent('#charts')).includes('Test'), 'saved chart listed');
+    await page.reload();
+    ok((await page.textContent('#charts')).includes('Test'), 'saved chart listed after reload');
+    await page.click('#charts [data-rename]'); await page.fill('#charts input.rename', 'Renamed'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
+    ok((await page.textContent('#charts')).includes('Renamed'), 'rename in the page (no prompt dialog)');
+
+    await page.fill('#bLat', '70'); await page.click('#birth button[type=submit]');
+    ok(/66/.test(await page.textContent('#formMsg')), 'polar latitude refused: ' + (await page.textContent('#formMsg')).trim());
+
+    await page.goto(base + 'index.html#learn');
+    ok(await page.isHidden('#data'), 'Learn mode hides the birth form');
+    ok(errors.length === 0, 'no page errors ' + errors.join(' | '));
+    await ctx.close();
+
+    // explorer on the sample chart (Learn mode)
+    {
+      const { ctx, page, errors } = await newPage(browser, base);
+      await page.goto(base + 'index.html#learn'); await page.waitForTimeout(300);
+      const meter6 = await page.textContent('#conv tbody tr:nth-child(6) [data-col=agree]');
+      ok(/support: strongest agreement/.test(meter6), 'house 6 agreement: ' + meter6.trim());
+      ok((await page.$$('#conv [data-col=deliv]')).length === 12, 'delivery column present');
+      const cards = await page.$$('#bala .sb');
+      ok(cards.length === 7, `seven Shadbala cards (${cards.length})`);
+      ok((await page.$$('#bala .sb:first-child .part')).length === 6, 'six parts on the Sun card');
+      const sun = await page.textContent('#bala .sb:first-child');
+      ok(/rupas/.test(sun) && /required 5\b/.test(sun), 'Sun card shows rupas and required 5');
+      ok((await page.$$('#bhava .r')).length === 12, 'twelve Bhavabala rows');
+      await page.fill('#when', '2026-12-20'); await page.dispatchEvent('#when', 'change');
+      ok(/Jupiter–/.test(await page.textContent('#vimNow')), 'Vimshottari now reads Jupiter–: ' + (await page.textContent('#vimNow')).trim().slice(0, 80));
+      ok((await page.$$('#vim .maha')).length === 8, 'eight mahadasha blocks within age 108 (Mars starts after it)');
+      ok((await page.$$('#cycle .cyc.wake')).length > 0, 'wake-up houses marked in the cycle strip');
+      ok(/period/i.test(await page.textContent('#yearRead')), 'year reading links the running periods');
+      ok(await page.isHidden('#sensNote'), 'no sensitivity note for the sample (ascendant 11°)');
+      ok(errors.length === 0, 'no page errors (explorer) ' + errors.join(' | '));
+      await ctx.close();
+    }
+    // sensitivity, future and pre-1800 dates in My chart mode
+    {
+      const { ctx, page, errors } = await newPage(browser, base);
+      await page.goto(base + 'index.html#mychart'); await page.evaluate(() => localStorage.clear()); await page.reload();
+      const fill = async (date, time) => { await page.fill('#bDate', date); await page.fill('#bTime', time); await page.fill('#bTz', '5.5'); await page.fill('#bLat', '28.6139'); await page.fill('#bLon', '77.209'); await page.click('#birth button[type=submit]'); await page.waitForTimeout(200); };
+      // ascendant at about 29.7 degrees: found with the page's own engine
+      const t = await page.evaluate(() => { const J = window.Jy; let lo = 14, hi = 16; const deg = h => J.chart({ y: 2009, m: 12, d: 22, hour: h, tz: 5.5, lat: 28.6139, lon: 77.209 }).asc; const base = Math.floor(deg(lo) / 30) * 30 + 29.7; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (((deg(m) - base) % 360 + 360) % 360 > 180) lo = m; else hi = m; } const mins = Math.round(hi * 60) ; return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'); });
+      await fill('2009-12-22', t);
+      ok(await page.isVisible('#sensNote') && /15 minutes/.test(await page.textContent('#sensNote')), `sensitivity note at ${t}: ` + (await page.textContent('#sensNote')).trim().slice(0, 90));
+      await fill('2031-01-01', '10:00');
+      ok(await page.isVisible('#timingMsg') && /future/i.test(await page.textContent('#timingMsg')), 'future birth: message instead of timing');
+      ok(await page.isHidden('#timingBody'), 'future birth: timing body hidden');
+      await fill('1799-12-31', '10:00');
+      ok(/1800/.test(await page.textContent('#formMsg')), 'pre-1800 refused: ' + (await page.textContent('#formMsg')).trim());
+      ok(errors.length === 0, 'no page errors (edge dates) ' + errors.join(' | '));
+      await ctx.close();
+    }
+    // Learn mode: stepper, a task, glossary, sample chart regardless of saved charts
+    {
+      const { ctx, page, errors } = await newPage(browser, base);
+      await page.goto(base + 'index.html#mychart'); await page.evaluate(() => localStorage.clear()); await page.reload();
+      await page.fill('#bName', 'Saved'); await page.fill('#bDate', '1990-05-01'); await page.fill('#bTime', '06:30');
+      await page.fill('#bTz', '5.5'); await page.fill('#bLat', '13.0878'); await page.fill('#bLon', '80.2785');
+      await page.click('#birth button[type=submit]'); await page.waitForTimeout(200);
+      const mineChips = await page.textContent('#chartChips');
+      await page.goto(base + 'index.html#learn-1'); await page.waitForTimeout(300);
+      ok(/Step 1 of 7/.test(await page.textContent('#learnBox')), 'learn-1 loads step 1');
+      ok(/Lagna Mesh/.test(await page.textContent('#chartChips')), 'lessons use the sample chart (Lagna Mesh)');
+      const seen = {};
+      const collect = async n => { for (const t of await page.$$eval('#learnBox .term', b => b.map(x => x.dataset.term))) if (!(t in seen)) seen[t] = n; };
+      await collect(1);
+      for (let n = 2; n <= 7; n++) { await page.click('#learnNext'); await page.waitForTimeout(100); ok(new RegExp(`Step ${n} of 7`).test(await page.textContent('#learnBox')), `Next reaches step ${n}`); await collect(n); }
+      ok(page.url().endsWith('#learn-7'), 'hash follows the step');
+      await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150); // focus is on Next: arrow keys move
+      ok(/Step 6 of 7/.test(await page.textContent('#learnBox')), 'arrow key goes back');
+      await page.goto(base + 'index.html#learn-3'); await page.waitForTimeout(200);
+      ok(!/done/i.test(await page.textContent('#learnTask')), 'step 3 not done yet');
+      await page.click('#wheel [data-planet=sa]');
+      ok(/done/i.test(await page.textContent('#learnTask')), 'tapping Saturn completes step 3');
+      ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sudarshana.v2')).learn.done.includes('learn-3')), 'done tick remembered');
+      const terms = await page.evaluate(() => window.LEARN.GLOSSARY.map(g => g.key));
+      const missing = terms.filter(t => !(t in seen));
+      ok(missing.length === 0, 'every glossary term has a tappable first use in the lessons: missing ' + missing.join(', '));
+      for (const t of terms.filter(t => t in seen)) {
+        await page.goto(base + `index.html#learn-${seen[t]}`); await page.waitForTimeout(80);
+        await page.click(`#learnBox .term[data-term="${t}"] >> nth=0`);
+        const open = await page.evaluate(k => { const d = document.getElementById('gloss'); const e = d.querySelector(`[data-entry="${k}"]`); return d.open && e && e.classList.contains('hi'); }, t);
+        if (!open) ok(false, `glossary opens on ${t}`);
+        await page.keyboard.press('Escape');
+      }
+      ok(true, `glossary opened for ${terms.length} terms`);
+      await page.goto(base + 'index.html#mychart'); await page.waitForTimeout(200);
+      ok((await page.textContent('#chartChips')) === mineChips, 'the saved chart returns in My chart mode');
+      ok(errors.length === 0, 'no page errors (learn) ' + errors.join(' | '));
+      await ctx.close();
+    }
+    for (const w of [400, 700]) {
+      const p = await newPage(browser, base, w);
+      for (const h of ['#learn', '#mychart']) {
+        await p.page.goto(base + 'index.html' + h); await p.page.waitForTimeout(300);
+        const sw = await p.page.evaluate(() => document.documentElement.scrollWidth);
+        ok(sw <= w, `no sideways scroll at ${w}px ${h} (scrollWidth ${sw})`);
+        if (h === '#mychart') { const fw = await p.page.evaluate(() => document.getElementById('birth').getBoundingClientRect().width); ok(fw >= w - 60, `form takes the full width at ${w}px (${Math.round(fw)})`); }
+        for (const t of ['light', 'dark']) {
+          await p.page.evaluate(t => document.documentElement.dataset.theme = t, t);
+          const bg = await p.page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+          ok(bg === 'rgb(10, 14, 43)', `night palette kept with data-theme=${t} (${bg})`);
+        }
+      }
+      ok(p.errors.length === 0, `no page errors at ${w}px ` + p.errors.join(' | '));
+      await p.ctx.close();
+    }
+  } finally { await browser.close(); server.close(); }
+  console.log(failed ? `${failed} failed` : 'all passed');
+  process.exit(failed ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(2); });

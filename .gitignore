@@ -1,0 +1,8 @@
+node_modules/
+tools/venv/
+tools/ephe/
+__pycache__/
+*.log
+.DS_Store
+.env
+.env.*

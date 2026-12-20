@@ -1,0 +1,13 @@
+title = "sudarshana gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Generated data and vendored code"
+paths = [
+  '''data/places\.csv''',
+  '''vendor/.*\.js''',
+  '''tests/fixtures/.*\.json''',
+  '''package-lock\.json''',
+]

@@ -1,0 +1,75 @@
+# Sudarshana
+
+An offline, in-browser learning tool for the **Sudarshana Chakra** of Vedic astrology, as described in the
+*Brihat Parashara Hora Shastra*. It reads one birth chart from three frames at once (from the ascendant, the
+Moon and the Sun), steps through the twelve-year Sudarshana dasha, and shows planetary strength (Shadbala),
+house strength (Bhavabala) and Vimshottari periods alongside.
+
+It is built for beginners learning without a teacher: a seven-step guided lesson on a sample chart, a glossary
+of 27 terms, and a "My chart" mode where you enter a birthplace by name instead of latitude and longitude.
+
+> This is the classical system on its own terms. Astrology has no scientific support for predicting events.
+
+## Features
+
+- **Learn mode:** seven short steps on a sample chart, each with a small task; terms open a plain-language glossary.
+- **My chart:** type a town or city (135,000 places, searched offline, including former names such as Bombay or
+  Madras); the time zone and the UTC offset in force on the birth date are found for you, with a prompt when
+  a clock change makes the time ambiguous. Charts are saved in your browser only.
+- **Three-frame agreement:** for each house, how many of the Lagna, Chandra and Surya frames show support or pressure.
+- **Strength:** Shadbala with all six parts and Bhavabala, beside the frame scores.
+- **Timing:** Sudarshana years, months and parts; Vimshottari maha- and antardashas on the same age line.
+- **Sensitivity:** a note when 15 minutes either way would change the chart.
+- No server, no account, no tracking, no network calls once the page has loaded.
+
+## Run it locally
+
+You need [Node.js](https://nodejs.org/) 20 or later.
+
+```bash
+git clone https://github.com/CryptoYogiLLC/sudarshana.git
+cd sudarshana
+npm start
+```
+
+Then open <http://127.0.0.1:8000>. (Opening `index.html` straight from disk will not work: browsers refuse to load
+the places file from a `file://` page.)
+
+## Tests
+
+```bash
+npm test                              # unit tests, no install needed
+npm install                           # once, for the browser check and the data build
+npx playwright install chromium       # once
+npm run check:ui                      # drives the page in a headless browser
+```
+
+## Project layout
+
+| Path | What |
+|---|---|
+| `index.html` | The page: markup, styles and section text |
+| `engine.js` | Planet positions, ayanamsa, houses, aspects, frame scores |
+| `strength.js` | Shadbala and Bhavabala |
+| `vimshottari.js` | Vimshottari periods |
+| `readings.js` | Agreement meter, delivery, wake-ups, sensitivity |
+| `places.js` | Offline place search, time zone and historical UTC offset |
+| `learn.js` | Lessons and glossary |
+| `app.js` | The interface and saved charts |
+| `data/places.csv`, `vendor/tz-lookup.js` | Generated data and a vendored library (see NOTICE) |
+| `tests/`, `tools/` | Tests, fixtures, and the scripts that build data and reference values |
+| `docs/` | [Method](docs/METHOD.md) and [architecture](docs/ARCHITECTURE.md) |
+
+## Contributing
+
+Contributions are welcome: corrections to the method, better explanations, translations, accessibility and tests.
+Please read [CONTRIBUTING.md](CONTRIBUTING.md) first, and [docs/METHOD.md](docs/METHOD.md) before changing any
+calculation.
+
+## Licence and credits
+
+Code: [MIT](LICENSE). Place data: GeoNames, CC BY 4.0. Time-zone lookup: tz-lookup, CC0. Details in [NOTICE](NOTICE).
+
+Sources: *Brihat Parashara Hora Shastra* (tr. R. Santhanam); B. V. Raman, *Graha and Bhava Balas*; Paul Schlyter,
+*How to compute planetary positions*. Figures are checked against PyJHora. The idea and visual design follow two
+short videos by iamanmoldewang explaining the chakra; this project has no connection to them.

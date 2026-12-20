@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudarshana Chakra explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0e2b;--bg2:#121845;--ink:#eef0ff;--mute:#a7aed6;--line:#3a4280;
+ --lagna:#f4c45a;--chandra:#b9c7ff;--surya:#ff8a3d;--good:#f6d77a;--bad:#ff6f91;--card:#141b4d}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip;
+ background-image:radial-gradient(1px 1px at 20px 30px,#fff8 50%,#0000),radial-gradient(1px 1px at 140px 90px,#fff6 50%,#0000),
+ radial-gradient(1.5px 1.5px at 90px 160px,#fff5 50%,#0000),radial-gradient(1px 1px at 200px 210px,#fff7 50%,#0000),
+ radial-gradient(ellipse at 50% -10%,#24307a 0,#0a0e2b 60%);
+ background-size:230px 230px,230px 230px,230px 230px,230px 230px,100% 100%;background-attachment:fixed}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,40px);margin-bottom:10px}
+h3{font-size:22px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+a{color:var(--chandra)}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.mute{color:var(--mute)}
+.small{font-size:13px}
+nav.scroll{display:flex;gap:18px;overflow-x:auto;padding:10px 0 0;white-space:nowrap}
+nav.scroll a{flex:none;color:var(--mute);text-decoration:none;padding:8px 0;font-size:15px}
+nav.scroll a:hover,nav.scroll a:focus-visible{color:var(--ink)}
+header .row{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:end;justify-content:space-between}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:4px 12px;font-size:14px;background:#ffffff10;border:1px solid #ffffff1c}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.L{color:var(--lagna)}.C{color:var(--chandra)}.S{color:var(--surya)}
+button,select,input{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff12;cursor:pointer}
+button:hover{background:#ffffff1f}
+button[aria-pressed=true]{background:var(--lagna);color:#1a1300;border-color:var(--lagna)}
+button.primary{background:var(--lagna);color:#1a1300;border-color:var(--lagna);font-weight:600}
+input,select{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid #ffffff30;background:#0b1035}
+:focus-visible{outline:3px solid var(--chandra);outline-offset:2px}
+.tool{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+.tool.t14{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:860px){.tool,.tool.t14{grid-template-columns:minmax(0,1fr)}}
+#wheel{width:100%;height:auto;display:block;max-width:680px;margin:0 auto;touch-action:manipulation}
+#wheel .hit{cursor:pointer}
+#wheel text{font-family:Poppins,sans-serif;pointer-events:none}
+.toggles{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:10px}
+.panel{background:#0e1440cc;border:1px solid #ffffff1a;border-radius:18px;padding:clamp(16px,2.4vw,26px)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+@media(max-width:480px){.three{grid-template-columns:minmax(0,1fr)}}
+.frame{border-radius:14px;padding:12px;background:#ffffff0b;border-top:3px solid currentColor}
+.frame b{display:block;font-size:30px;font-family:Marcellus,serif;line-height:1.1;color:var(--ink)}
+.frame span{display:block;font-size:14px;color:var(--mute)}
+ul.why{list-style:none;padding:0;margin:6px 0 0;font-size:14px}
+ul.why li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #ffffff12;padding:4px 0}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+table{border-collapse:collapse;width:100%}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid #ffffff14;vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:14px}
+.cell{border-radius:10px;padding:6px 10px;cursor:pointer;display:block;width:100%;text-align:left;min-height:44px;border:1px solid #ffffff14;line-height:1.25}
+.cell small{display:block;color:inherit;opacity:.8;font-size:13px}
+.scroll{overflow-x:auto}
+#gyro{width:100%;height:clamp(320px,48vw,520px);display:block;cursor:grab;touch-action:none}
+.bars .r{display:grid;grid-template-columns:88px minmax(0,1fr) 44px;gap:10px;align-items:center;font-size:14px;margin:3px 0}
+.bars .t{height:10px;border-radius:6px;background:#ffffff12;overflow:hidden}
+.bars .t i{display:block;height:100%;border-radius:6px}
+.steps{display:grid;gap:12px;margin:14px 0}
+.step{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center}
+.step .t{height:12px;border-radius:7px;background:#ffffff12;overflow:hidden}.step .t i{display:block;height:100%;background:var(--lagna)}
+.cycle{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:16px 0}
+@media(max-width:700px){.cycle{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.cyc{border-radius:10px;padding:8px 4px;text-align:center;font-size:13px;border:1px solid #ffffff18;cursor:pointer;min-height:44px}
+.cyc b{display:block;font-size:20px;font-family:Marcellus,serif}
+.cyc.on{outline:3px solid var(--ink)}
+input[type=range]{width:100%;padding:0;accent-color:var(--lagna)}
+form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
+label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+.foot{border-top:1px solid #ffffff1a}
+.warn{color:var(--bad)}
+button.term{min-height:0;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-decoration:underline dotted var(--lagna);text-decoration-thickness:2px;text-underline-offset:4px;cursor:help}
+button.term:hover{background:none;color:var(--lagna)}
+#learnBox h2{margin-top:4px}
+.ldots{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.ldots button{min-height:36px;min-width:44px;padding:0 10px;font-size:14px}
+.ldots button[aria-current=step]{border-color:var(--lagna);color:var(--lagna)}
+.ldots button.done::after{content:" \2713";color:var(--good)}
+.task{border:1px dashed #ffffff40;border-radius:12px;padding:10px 14px;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.task.done{border-style:solid;border-color:var(--good)}
+.task .st{font-weight:600;color:var(--good)}
+.lnav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+#gloss{background:#0e1440;color:var(--ink);border:1px solid #ffffff2a;border-radius:18px;max-width:min(680px,94vw);max-height:86vh;padding:20px;overflow:auto}
+#gloss::backdrop{background:#0009}
+#gloss .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-20px;z-index:1;background:#0e1440;margin:-20px -20px 0;padding:14px 20px}
+#gloss dl{margin:10px 0 0}
+#gloss [data-entry]{padding:8px 10px;border-radius:10px;scroll-margin:20px}
+#gloss [data-entry].hi{background:#f4c45a22;outline:1px solid var(--lagna)}
+#gloss dt{font-family:Marcellus,serif;font-size:20px}
+#gloss dt span{font-family:system-ui,sans-serif;font-size:15px;color:var(--mute);margin-left:8px}
+#gloss dd{margin:2px 0 0;color:var(--ink);font-size:15px}
+.kicker{font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--lagna);margin:0 0 6px}
+.note-box{border-left:3px solid var(--surya);background:#ff8a3d14;border-radius:0 12px 12px 0;padding:10px 14px;margin:0 0 12px;max-width:none}
+.agree{font-size:13px;line-height:1.3}
+.agree .m{display:flex;gap:3px;margin-bottom:3px}.agree .m i{width:14px;height:8px;border-radius:3px;background:#ffffff1c}
+.agree .m i.s{background:var(--good)}.agree .m i.p{background:var(--bad)}
+.deliv{font-size:13px;color:var(--surya)}
+.sb .tot{font-size:15px;margin:6px 0 0}.sb .tot b{font-family:Marcellus,serif;font-size:26px;font-weight:400}
+.sb details{border-bottom:1px solid #ffffff10}.sb summary{min-height:36px;list-style:none;display:block}.sb summary::-webkit-details-marker{display:none}
+.sb .r{grid-template-columns:96px minmax(0,1fr) 46px}
+.sb .sub{font-size:13px;color:var(--mute);margin:2px 0 8px 0;padding:0;list-style:none}.sb .sub li{display:flex;justify-content:space-between;gap:8px}
+.bars .t i.neg{background:var(--bad)!important}
+.bhava .r{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:14px;margin:4px 0}
+.bhava .t{position:relative;height:12px;border-radius:6px;background:#ffffff12}
+.bhava .t i{display:block;height:100%;border-radius:6px;background:var(--lagna)}
+.bhava .t i.low{background:#a7aed6}
+.bhava .t u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);text-decoration:none}
+.cyc.wake{box-shadow:inset 0 -4px 0 var(--ink)}
+.cyc .w{display:block;font-size:11px;letter-spacing:.04em}
+.vim{display:grid;gap:6px;margin:8px 0 4px}
+.vim .row{position:relative;height:34px;border-radius:8px;background:#ffffff0a;overflow:hidden}
+.vim .maha,.vim .antar{position:absolute;top:0;bottom:0;border-right:1px solid #0a0e2b;display:flex;align-items:center;justify-content:center;font-size:12px;color:#0a0e2b;overflow:hidden;white-space:nowrap}
+.vim .now{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff}
+.vim .lab{font-size:12px;color:var(--mute)}
+.modes{display:flex;gap:6px;background:#ffffff0d;border:1px solid #ffffff1a;border-radius:14px;padding:4px}
+.modes button{border:0;min-width:110px}
+.check{display:flex;align-items:center;gap:8px;align-self:end;min-height:44px;color:var(--ink)}
+.check input{min-height:0;width:20px;height:20px;accent-color:var(--lagna)}
+.place{position:relative;display:grid;gap:4px;margin:4px 0 0}
+.place>label{font-size:14px;color:var(--mute)}
+#placeList{position:absolute;z-index:5;top:72px;left:0;right:0;margin:0;padding:4px;list-style:none;background:#0b1035;border:1px solid #ffffff30;border-radius:12px;max-height:340px;overflow:auto;box-shadow:0 12px 30px #0009}
+#placeList li{padding:8px 10px;border-radius:8px;cursor:pointer;line-height:1.3}
+#placeList li small{display:block;color:var(--mute);font-size:13px}
+#placeList li[aria-selected=true],#placeList li:hover{background:#ffffff1a}
+#placeMsg{margin:0;min-height:1em}
+.hint{font-size:12.5px;color:var(--mute);line-height:1.35}
+#tzSource{margin:0 0 6px;color:var(--mute)}
+#tzNote{display:grid;gap:8px;margin-bottom:6px}
+#tzNote:empty{display:none}
+#tzNote .note{border-left:3px solid var(--surya);padding:6px 10px;background:#ff8a3d14;border-radius:0 10px 10px 0;color:var(--ink)}
+#tzNote .opts{display:flex;flex-wrap:wrap;gap:8px}
+#settings{margin-top:10px}
+ul.charts{list-style:none;padding:0;margin:8px 0;display:grid;gap:8px}
+ul.charts li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:1px solid #ffffff18;border-radius:12px;padding:6px}
+ul.charts li.on{border-color:var(--lagna)}
+ul.charts .open{flex:1 1 150px;text-align:left;border:0;background:none;padding:0 8px}
+ul.charts .open small{display:block;color:var(--mute);font-size:13px}
+ul.charts input.rename{flex:1 1 150px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
+body[data-mode=learn] #data{display:none}
+body[data-mode=mychart] #learnSec{display:none}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body data-mode="learn">
+<header class="band" style="padding-bottom:8px">
+ <div class="wrap">
+  <div class="row">
+   <div>
+    <h1>Sudarshana Chakra</h1>
+    <p class="mute" style="margin:8px 0 0">One chart, three starting points: the ascendant (<span class="L">Lagna</span>), the Moon (<span class="C">Chandra</span>) and the Sun (<span class="S">Surya</span>), as Parashara sets out in <i>Brihat Parashara Hora Shastra</i>.</p>
+   </div>
+   <div class="modes" role="group" aria-label="Mode">
+    <button id="modeLearn" aria-pressed="true">Learn</button>
+    <button id="modeMine" aria-pressed="false">My chart</button>
+    <button id="glossBtn" type="button">Glossary</button>
+   </div>
+  </div>
+  <div class="chips" id="chartChips" style="margin-top:12px"></div>
+  <nav class="scroll" aria-label="Sections">
+   <a href="#wheel-sec">Wheel</a><a href="#frames">3D frames</a><a href="#convergence">Convergence</a><a href="#timing">Timing</a><a href="#strength">Strength</a><a href="#method">Method</a>
+  </nav>
+ </div>
+</header>
+
+<section class="band" id="data" style="padding-top:8px">
+ <div class="wrap tool t14">
+  <form id="birth" class="panel" novalidate autocomplete="off">
+   <h2>Your chart</h2>
+   <p class="mute" style="margin:0">Type your birthplace and pick it from the list; the page fills in its coordinates and the clock offset in force that day. Everything stays in this browser: nothing is sent anywhere.</p>
+   <div class="fields">
+    <label>Name for this chart<input type="text" id="bName" maxlength="60" placeholder="My chart"></label>
+    <label>Date of birth<input type="date" id="bDate" min="1800-01-01" max="2100-12-31" required></label>
+    <label>Local time of birth<input type="time" id="bTime" step="60" required></label>
+    <label class="check"><input type="checkbox" id="bApprox"> Birth time is approximate</label>
+   </div>
+   <div class="place">
+    <label for="bPlace">Birthplace</label>
+    <input type="text" id="bPlace" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="placeList" placeholder="Start typing a town or city" spellcheck="false">
+    <ul id="placeList" role="listbox" aria-label="Matching places" hidden></ul>
+    <p class="small mute" id="placeMsg" aria-live="polite"></p>
+   </div>
+   <div class="fields">
+    <label>Latitude (north +)<input type="number" id="bLat" step="any" required></label>
+    <label>Longitude (east +)<input type="number" id="bLon" step="any" required></label>
+    <label>UTC offset (hours)<input type="number" id="bTz" step="any" min="-14" max="14" required></label>
+   </div>
+   <p class="small" id="tzSource" aria-live="polite"></p>
+   <div class="small" id="tzNote" aria-live="polite"></div>
+   <details id="settings">
+    <summary>Settings: rules that sources disagree on</summary>
+    <div class="fields">
+     <label>Moon counts as benefic<select id="optMoon"><option value="ashtami">Ashtami rule (90–270°), BPHS</option><option value="waxing">While waxing (0–180°)</option></select><span class="hint">Default: from the 8th day of the bright half to the 8th of the dark half. The alternative counts the whole waxing half.</span></label>
+     <label>Rahu and Ketu aspects<select id="optNodes"><option value="579">5th, 7th and 9th</option><option value="none">None</option></select><span class="hint">Many texts give the nodes Jupiter-like aspects; others give them none.</span></label>
+     <label>Ayanamsa<select id="optAyan"><option value="lahiri">Lahiri (Chitrapaksha)</option><option value="raman">Raman</option><option value="kp">Krishnamurti (KP)</option></select><span class="hint">The offset between tropical and sidereal zodiacs. Lahiri is India's official choice; Raman's is about 1°27′ less, KP's about 6′ less.</span></label>
+     <label>Rahu and Ketu position<select id="optNode"><option value="mean">Mean node</option><option value="true">True node</option></select><span class="hint">The mean node moves evenly; the true node wobbles up to about 1°45′ around it.</span></label>
+    </div>
+   </details>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:12px">
+    <button class="primary" type="submit">Save and show chart</button>
+    <button type="button" id="newChart">New chart</button>
+   </div>
+   <p class="small" id="formMsg" aria-live="polite" style="margin:10px 0 0"></p>
+  </form>
+  <div class="panel">
+   <h3>Saved in this browser</h3>
+   <ul id="charts" class="charts"></ul>
+   <div id="undo" class="small" aria-live="polite"></div>
+   <p class="small mute">Charts are kept in this browser's storage only. Clearing site data removes them.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="learnSec" style="padding-top:8px">
+ <div class="wrap panel" id="learnBox" aria-live="polite"></div>
+</section>
+
+<dialog id="gloss" aria-labelledby="glossTitle">
+ <div class="gh"><h2 id="glossTitle">Glossary</h2><button type="button" id="glossClose">Close</button></div>
+ <p class="small mute">Sanskrit terms as BPHS uses them, in plain English.</p>
+ <dl id="glossList"></dl>
+</dialog>
+
+<section class="band" id="wheel-sec" style="padding-top:12px">
+ <div class="wrap tool">
+  <div>
+   <div id="sensNote" class="note-box" hidden aria-live="polite"></div>
+   <svg id="wheel" viewBox="-535 -535 1070 1070" role="img" aria-label="Sudarshana Chakra wheel: twelve signs with three rings of house numbers"></svg>
+   <div class="toggles">
+    <button id="tAsp" aria-pressed="true">Aspects</button>
+    <button id="tDasha" aria-pressed="false">This year's houses</button>
+    <button id="tRecount" aria-pressed="false">Count from the year's house</button>
+   </div>
+   <p class="small mute" style="text-align:center;margin:10px auto 0" id="sampleNote"></p>
+  </div>
+  <div class="panel" id="detail" aria-live="polite"></div>
+ </div>
+</section>
+
+<section class="band" id="frames">
+ <div class="wrap tool">
+  <div>
+   <p class="kicker">Same house · different result</p>
+   <h2>Three frames, one sky</h2>
+   <p>Each ring is a full set of twelve houses, started from a different point. The planets sit where they are in the sky; only the counting changes. Drag to turn the frames. The selected planet is joined to the centre on every ring.</p>
+   <p class="mute small">The 3D picture follows the reel's metaphor. Parashara describes the circles as flat and concentric.</p>
+   <div class="chips" id="gyroPick"></div>
+  </div>
+  <canvas id="gyro" aria-label="Three tilted rings: Lagna, Chandra and Surya frames with the planets placed on each"></canvas>
+ </div>
+</section>
+
+<section class="band" id="convergence">
+ <div class="wrap">
+  <p class="kicker">Connected across 3 rings</p>
+  <h2 id="convTitle">Where the three frames agree</h2>
+  <p id="convLead">A house says more when all three frames say the same thing about it. Each cell scores one house from one frame. Tap a cell to see why.</p>
+  <div class="tool t14">
+   <div class="scroll"><table id="conv" class="stack"></table></div>
+   <div class="panel" id="convWhy"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="timing">
+ <div class="wrap">
+  <p class="kicker">Chart geometry + timing window</p>
+  <h2>The 12-year house cycle</h2>
+  <p id="timingMsg" class="note-box" hidden></p>
+  <div id="timingBody">
+  <p>Sudarshana Chakra Dasha gives each house one year, starting from the 1st at birth. That year, the house is read as the 1st of all three charts. Each year splits into 12 months and each month into 12 parts of about two and a half days, again running through the houses.</p>
+  <div class="tool">
+   <div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+     <label style="flex:1 1 180px">Date to examine<input type="date" id="when"></label>
+     <button id="play" aria-pressed="false">Play the years</button>
+     <button id="today">Today</button>
+    </div>
+    <label style="margin-top:14px">Age in years: <span id="ageOut" style="color:var(--ink)"></span><input type="range" id="age" min="0" max="108" step="0.0833333" value="0"></label>
+    <div class="steps" id="steps"></div>
+    <div class="cycle" id="cycle"></div>
+    <p class="small mute">Colour shows how each house fares across the three frames (gold supported, rose afflicted). A house marked “wakes” has two or three frames agreeing about it, so the years it is active are when that theme comes forward. The cycle repeats every 12 years, which is why it is paired with planetary periods and transits to time events.</p>
+    <h3 style="margin-top:22px">Vimshottari periods alongside</h3>
+    <p class="small mute">The 120-year cycle of planetary periods (mahadasha, split into antardasha sub-periods), counted from the Moon's nakshatra (lunar mansion) at birth. The white line is the date above.</p>
+    <p id="vimNow"></p>
+    <div id="vim" class="vim"></div>
+   </div>
+   <div class="panel" id="yearRead"></div>
+  </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="strength">
+ <div class="wrap">
+  <p class="kicker">Support builds · pressure concentrates</p>
+  <h2>Strength: what a planet can deliver</h2>
+  <p>The three frames say where a theme is promised. Strength says how well the planets carrying it can deliver. Shadbala (six-fold strength) adds six parts in virupas, 60 to a rupa, and compares the total with the classical minimum for each planet. Bhavabala (house strength) does the same for each house. Strength sits beside the frame scores and never changes them. Tap a part to see what it is made of.</p>
+  <div class="grid" id="bala"></div>
+  <h3 style="margin-top:28px">Bhavabala, house by house</h3>
+  <p class="small mute">Counted from the Lagna only, as Parashara gives it, with house midpoints measured from the ascendant degree (Sripati), a different house model from the whole-sign rings above. The line marks the 7-rupa minimum.</p>
+  <div id="bhava" class="bhava panel"></div>
+ </div>
+</section>
+
+<section class="band foot" id="method">
+ <div class="wrap">
+ <h2>Method</h2>
+ <div class="grid">
+  <div>
+   <h3>How the wheel is built</h3>
+   <p>Twelve sidereal signs (Lahiri ayanamsa by default; Raman and Krishnamurti in Settings) run counter-clockwise from Mesh at the left, as in the reel. Inside are three rings of whole-sign houses: Lagna innermost, Chandra in the middle, Surya outside, which is Parashara's order. A planet's house in each ring is simply its sign counted from that ring's starting sign.</p>
+   <p>Aspects are Parashara's full sign aspects: every planet the 7th, Mars also the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th, and Rahu and Ketu the 5th, 7th and 9th unless switched off. BPHS also gives partial aspects; those are used only inside the strength figures.</p>
+  </div>
+  <div>
+   <h3>How the scores and the meter work</h3>
+   <p>Parashara's rule is that a house fares well when benefics occupy or aspect it and its lord is well placed, and poorly when malefics do, with malefics doing well in the 3rd, 6th and 11th. The scores turn that into numbers, and the weights are this page's, not the text's: benefic in the house +2 (−1 in 6/8/12), malefic −2 (+1 in 3/6/11), each benefic aspect +1, each malefic aspect −1 (nodes ±0.5), lord in a kendra or trikona +1, in 6/8/12 −1, lord exalted, own or moolatrikona +1, debilitated −1.</p>
+   <p>The agreement meter counts frames scoring a house above zero (support) or below zero (pressure): 1 of 3 background, 2 of 3 stronger, 3 of 3 strongest agreement, a tie mixed. It counts agreement between frames; it is not a probability.</p>
+  </div>
+  <div>
+   <h3>Strength</h3>
+   <p>Shadbala and Bhavabala follow B. V. Raman, <i>Graha and Bhava Balas</i>, and are checked against PyJHora, an open-source implementation of the Jagannatha Hora calculations, on 41 charts. Positional and directional strength agree within 1 virupa, time-based parts within 1, aspect strength within 3, motional strength within 5 (PyJHora takes mean planets from the Surya Siddhanta, this page from modern orbital elements), and totals within 5. Where PyJHora gives values outside the method's own definition (a negative lunar-phase strength, directional strength above 60, a planetary war between planets more than 1° apart, its hour-lord count), this page keeps the classical rule. As in PyJHora, the Sun and Moon get no motional strength; BPHS gives them their declination and lunar-phase strength instead. Minimum requirements are PyJHora's table (Sun 5, Moon 6, Mars 5, Mercury 7, Jupiter 6.5, Venus 5.5, Saturn 5 rupas; houses 7).</p>
+   <p>Bhavabala uses house midpoints by Sripati's method from the ascendant and midheaven; its directional part matches PyJHora in all 492 house checks. A house's lord is the lord of the sign its midpoint falls in. Strength sits beside the frame scores and never changes them.</p>
+  </div>
+  <div>
+   <h3>Timing</h3>
+   <p>Sudarshana years are solar years of 365.2425 days from the birth moment, each split into 12 months and 144 parts of about two and a half days. Vimshottari periods start from the Moon's nakshatra, with years of 365.256364 days (PyJHora's default); period boundaries agree with PyJHora within 6 days over the full 120 years. Transits are also read alongside in practice; they are not shown here.</p>
+  </div>
+  <div>
+   <h3>Accuracy and limits</h3>
+   <p>Positions come from compact orbital formulas (after Paul Schlyter). Tested against the Swiss Ephemeris on 400 random charts from 1900 to 2060, the median error is under 1.2′ and the worst is 6′ (the Moon); the true node is within 4′. A planet within 0°10′ of a sign edge is flagged on the wheel, and an ascendant within 1° of a sign edge gets a note showing what 15 minutes either way would change. Dates run from 1800 to 2100; latitudes beyond 66° are refused.</p>
+   <p>This is the classical system on its own terms. Astrology has no scientific support for predicting events.</p>
+  </div>
+  <div>
+   <h3>Places and clock offsets</h3>
+   <p>Birthplaces come from <a href="https://www.geonames.org/">GeoNames</a> (CC BY 4.0), packaged as the all-the-cities dataset (MIT): 135,233 towns and cities of about 1,000 people or more, with former names of some large places (Bombay, Madras, Calcutta and others) added for this page. The time zone for a place comes from <a href="https://github.com/darkskyapp/tz-lookup">tz-lookup</a> (CC0), and the offset in force on the birth date from this browser's own time-zone history. Records before 1970 are less certain, and local mean time before standard time is not modelled: type the offset by hand when you know better. The list loads only when you first use the birthplace field, and nothing you type leaves this browser.</p>
+  </div>
+  <div>
+   <h3>Sources and credits</h3>
+   <p><i>Brihat Parashara Hora Shastra</i>, Sudarshana Chakra chapter (numbered 74 or 76 depending on the edition), tr. R. Santhanam. <a href="https://en.wikipedia.org/wiki/Brihat_Parashara_Hora_Shastra">Overview of the text</a>. <a href="https://sushmajee.com/astrology/dashaa/dashaa-sudarshan.htm">Notes on the dasha periods</a>. B. V. Raman, <i>Graha and Bhava Balas</i>. Paul Schlyter, <a href="https://stjarnhimlen.se/comp/ppcomp.html">How to compute planetary positions</a>. <a href="https://github.com/naturalstupid/PyJHora">PyJHora</a> (used only to check this page's figures).</p>
+   <p class="small mute">The idea and the visual design follow two reels by iamanmoldewang that explain the chakra. This page has no connection to them and contains no paid-report material.</p>
+  </div>
+ </div>
+ </div>
+</section>
+
+<script src="engine.js"></script>
+<script src="strength.js"></script>
+<script src="vimshottari.js"></script>
+<script src="readings.js"></script>
+<script src="vendor/tz-lookup.js"></script>
+<script src="places.js"></script>
+<script src="learn.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

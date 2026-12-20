@@ -1,0 +1,17 @@
+name: Method question or correction
+description: A calculation or reading that differs from the text or from other software
+labels: [method]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Which figure, and what do you get instead?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: Text, chapter and verse, author, or the software and its settings (ayanamsa, node).
+    validations:
+      required: true

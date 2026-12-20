@@ -1,0 +1,10 @@
+name: Idea
+description: Suggest an improvement to the lessons, explanations or features
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help, and who is it for?
+    validations:
+      required: true

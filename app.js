@@ -1,0 +1,626 @@
+{
+const J = window.Jy, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const SAMPLE = { date: '2009-12-22', time: '14:00', tz: 5.5, lat: 28.6139, lon: 77.209 };
+const HOUSES = ['', 'Self, body, vitality', 'Wealth, family, speech', 'Courage, siblings, effort', 'Home, mother, comfort',
+  'Children, intellect, merit', 'Enemies, illness, service, debt', 'Partner, marriage, trade', 'Longevity, crises, hidden matters',
+  'Fortune, dharma, father, teachers', 'Career, action, status', 'Gains, income, networks', 'Loss, expense, release, foreign lands'];
+const KARAKA = { su: 'soul, authority, father, vitality', mo: 'mind, mother, feelings', ma: 'energy, courage, siblings, land',
+  me: 'intellect, speech, trade', ju: 'wisdom, children, fortune, teachers', ve: 'love, spouse, comfort, arts',
+  sa: 'discipline, delay, labour, longevity', ra: 'craving, the foreign, the unconventional', ke: 'detachment, spirituality, loss' };
+const FR = [ // drawn outer to inner; index into sd.refs
+  { k: 'surya', ri: 2, r1: 320, r2: 400, col: 'var(--surya)', hex: '#ff8a3d', name: 'Surya' },
+  { k: 'chandra', ri: 1, r1: 240, r2: 320, col: 'var(--chandra)', hex: '#b9c7ff', name: 'Chandra' },
+  { k: 'lagna', ri: 0, r1: 160, r2: 240, col: 'var(--lagna)', hex: '#f4c45a', name: 'Lagna' },
+];
+const FRAME_BY_REF = [FR[2], FR[1], FR[0]]; // ref order: lagna, chandra, surya
+
+const st = { mode: 'learn', rec: null, editing: null, birth: null, opt: { moon: 'ashtami', nodes: '579' }, c: null, sd: null, sel: { t: 'planet', id: 'sa' }, asp: true, dashaOn: false, recount: false, age: 0, cell: { h: 6, ri: 0 }, playing: null };
+
+/* ---------- geometry ---------- */
+const th = lon => (165 + lon) * Math.PI / 180;
+const pt = (r, lon) => [r * Math.cos(th(lon)), -r * Math.sin(th(lon))];
+const f = n => n.toFixed(1);
+function wedge(s, r1, r2) {
+  const a = s * 30, b = a + 30, [x1, y1] = pt(r2, a), [x2, y2] = pt(r2, b), [x3, y3] = pt(r1, b), [x4, y4] = pt(r1, a);
+  return `M${f(x1)} ${f(y1)}A${r2} ${r2} 0 0 0 ${f(x2)} ${f(y2)}L${f(x3)} ${f(y3)}A${r1} ${r1} 0 0 1 ${f(x4)} ${f(y4)}Z`;
+}
+
+function birthB(b) {
+  const [y, m, d] = b.date.split('-').map(Number), [hh, mm] = b.time.split(':').map(Number);
+  return { y, m, d, hour: hh + mm / 60, tz: +b.tz, lat: +b.lat, lon: +b.lon };
+}
+function birthToChart(b) { return J.chart(birthB(b), { ayanamsa: st.opt.ayanamsa, node: st.opt.node }); }
+
+function recompute() {
+  st.c = birthToChart(st.birth);
+  st.sd = J.sudarshana(st.c, st.opt);
+  const S = J.strength, inp = S.input(st.c);
+  st.sb = S.shadbala(inp); st.bb = S.bhavabala(inp); st.sth = S.sthana(inp); st.kal = S.kala(inp);
+  st.meter = J.read.meter(st.sd); st.deliv = J.read.delivery(st.c, st.sd, st.sb, st.bb);
+  st.vim = J.vim.periods(st.c, { levels: 2 });
+  st.sens = J.read.sensitivity(birthB(st.birth), st.opt);
+  const now = J.dateToJd(new Date());
+  st.future = st.c.jd > now;
+  const a = Math.max(0, (now - st.c.jd) / 365.2425);
+  if (!st.ageTouched) st.age = Math.min(a, 108);
+  renderAll();
+}
+
+const isSample = () => ['date', 'time', 'tz', 'lat', 'lon'].every(k => String(st.birth[k]) === String(SAMPLE[k]));
+const PN = k => J.PL[k].en, SN = s => J.SIGNS[s];
+const nat = k => st.sd.nat.map[k];
+const refSign = ri => st.sd.refs[ri].sign;
+function dash() { return J.dasha(st.c, st.c.jd + st.age * 365.2425 + 1e-6); }
+
+/* ---------- header chips ---------- */
+function renderChips() {
+  const c = st.c;
+  const chip = (cls, col, txt) => `<span class="chip"><span class="dot" style="background:${col}"></span><span class="${cls}">${esc(txt)}</span></span>`;
+  $('chartChips').innerHTML = chip('L', 'var(--lagna)', `Lagna ${SN(c.lagna)}`) + chip('C', 'var(--chandra)', `Chandra ${SN(c.P.mo.sign)}`) + chip('S', 'var(--surya)', `Surya ${SN(c.P.su.sign)}`);
+  $('sampleNote').innerHTML = isSample()
+    ? 'Sample chart, rebuilt to match the reel’s four visible placements (Aries rising, Moon in Aquarius, Sun in Sagittarius, Saturn in Virgo): 22 Dec 2009, 14:00 IST, New Delhi. The other planets are that moment’s real positions; the reel does not show them.'
+    : `Chart for ${esc(st.birth.date)} ${esc(st.birth.time)} (UTC${st.birth.tz >= 0 ? '+' : ''}${esc(st.birth.tz)}), ${esc((+st.birth.lat).toFixed(2))}°, ${esc((+st.birth.lon).toFixed(2))}°.`;
+}
+
+/* ---------- birth-time sensitivity ---------- */
+function renderSens() {
+  const s = st.sens, el = $('sensNote'), approx = !!(st.rec && st.rec.approxTime);
+  if (!s.nearEdge && !approx) { el.hidden = true; el.innerHTML = ''; return; }
+  const side = (d, w) => d.changed ? `${w}, the ascendant would be in ${SN(d.ascSign)} and the Lagna-ring houses would all move` : d.lagnaHousesChanged ? `${w}, the ascendant stays in ${SN(st.c.lagna)} but some Lagna-frame scores change` : `${w}, nothing on the wheel changes`;
+  el.hidden = false;
+  el.innerHTML = `<b>${s.nearEdge ? `The ascendant is at ${J.fmtDeg(st.c.asc % 30)} of ${SN(st.c.lagna)}, within 1° of a sign edge.` : 'You marked the birth time as approximate.'}</b> ${esc(side(s.earlier, 'Born 15 minutes earlier'))}; ${esc(side(s.later, '15 minutes later'))}. The Chandra and Surya rings do not depend on the minute of birth, and the Sudarshana years would only start 15 minutes earlier or later. ${s.earlier.changed || s.later.changed ? 'Check the birth time on a record if you can, and read the Lagna ring with care.' : ''}`;
+}
+
+/* ---------- wheel ---------- */
+function renderWheel() {
+  const c = st.c, P = c.P, sel = st.sel, D = st.dashaOn ? dash() : null;
+  let s = '';
+  s += `<circle r="445" fill="#0d1238" stroke="#e9c46a66" stroke-width="2"/><circle r="400" fill="none" stroke="#e9c46a55"/>`;
+  // sign band
+  for (let i = 0; i < 12; i++) {
+    const on = sel.t === 'sign' && sel.id === i;
+    s += `<path class="hit" data-sign="${i}" d="${wedge(i, 400, 445)}" fill="${on ? '#ffffff22' : 'transparent'}" stroke="#e9c46a40"/>`;
+    const [x, y] = pt(423, i * 30 + 15), rot = -(165 + i * 30 + 15) + 90;
+    const flip = (i >= 0 && i <= 5) ? 180 : 0; // keep text upright-ish
+    s += `<text x="${f(x)}" y="${f(y)}" transform="rotate(${f(rot + flip)} ${f(x)} ${f(y)})" text-anchor="middle" dominant-baseline="middle" font-size="19" fill="#f4c45a" font-weight="500">${SN(i)}</text>`;
+  }
+  // rings
+  const aspSigns = !D && sel.t === 'planet' && st.asp ? J.aspectsOf(sel.id, P[sel.id], st.opt).map(a => a.sign) : [];
+  for (const F of FR) {
+    const R0 = refSign(F.ri), base = D ? (R0 + D.yh - 1) % 12 : null, start = st.recount && D ? base : R0;
+    for (let i = 0; i < 12; i++) {
+      const h = J.house(start, i);
+      const planetOn = !D && sel.t === 'planet' && P[sel.id].sign === i, signOn = sel.t === 'sign' && sel.id === i;
+      const yr = D && base === i, asp = !D && aspSigns.includes(i);
+      let fill = 'transparent', op = 1;
+      if (planetOn || yr) fill = F.col; else if (signOn) fill = '#ffffff1e'; else if (asp) fill = '#9fb2ff22';
+      s += `<path class="hit" data-sign="${i}" data-ri="${F.ri}" d="${wedge(i, F.r1, F.r2)}" fill="${fill}" fill-opacity="${op}" stroke="#e9c46a55"/>`;
+      const [x, y] = pt((F.r1 + F.r2) / 2, i * 30 + 15), dark = planetOn || yr;
+      if (h === 1) s += `<circle cx="${f(x)}" cy="${f(y)}" r="20" fill="none" stroke="${F.col}" stroke-width="3"/>`;
+      s += `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-size="${h === 1 ? 24 : 22}" font-weight="${dark || h === 1 ? 600 : 500}" fill="${dark ? '#14102a' : h === 1 ? F.col : '#eef0ff'}">${h}</text>`;
+    }
+  }
+  // ring captions at Makara-top position
+  for (const F of FR) {
+    const [x, y] = pt(F.r2 - 14, 9 * 30 + 4);
+    s += `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="15" letter-spacing="1" fill="${F.col}" font-weight="600">${F.name.toUpperCase()}</text>`;
+  }
+  s += `<circle r="160" fill="#080b26" stroke="#e9c46a55"/>`;
+  // centre text
+  let c1 = '', c2 = '';
+  if (D) { c1 = `Year ${D.yearNo}`; c2 = `House ${D.yh} from each`; }
+  else if (sel.t === 'planet') { c1 = J.PL[sel.id].n; c2 = FRAME_BY_REF.map((F, ri) => J.house(refSign(ri), P[sel.id].sign)).join(' · '); }
+  else { c1 = SN(sel.id); c2 = FRAME_BY_REF.map((F, ri) => J.house(refSign(ri), sel.id)).join(' · '); }
+  s += `<text y="-22" text-anchor="middle" font-size="46" fill="#eef0ff" style="font-family:Marcellus,serif">${esc(c1)}</text>`;
+  s += `<text y="34" text-anchor="middle" font-size="${D ? 26 : 36}" font-weight="500" fill="#eef0ff">${esc(c2)}</text>`;
+  if (!D) s += `<text y="74" text-anchor="middle" font-size="19" fill="#a7aed6">Lagna · Chandra · Surya</text>`;
+  // aspect curves
+  if (!D && sel.t === 'planet' && st.asp) {
+    const [px, py] = pt(470, P[sel.id].lon);
+    for (const a of J.aspectsOf(sel.id, P[sel.id], st.opt)) {
+      for (const F of FR) {
+        const [tx, ty] = pt((F.r1 + F.r2) / 2, a.sign * 30 + 15), cx = (px + tx) * .28, cy = (py + ty) * .28;
+        s += `<path d="M${f(px)} ${f(py)}Q${f(cx)} ${f(cy)} ${f(tx)} ${f(ty)}" fill="none" stroke="#9fb2ff" stroke-opacity=".7" stroke-width="2"/>`;
+      }
+    }
+    // line from planet through its three wedges
+    const [ix, iy] = pt(180, P[sel.id].lon);
+    s += `<line x1="${f(px)}" y1="${f(py)}" x2="${f(ix)}" y2="${f(iy)}" stroke="#ffffff" stroke-opacity=".5" stroke-width="2"/>`;
+  }
+  // planets outside the band, stacked when close
+  const ps = J.ORDER.map(k => ({ k, lon: P[k].lon })).sort((a, b) => a.lon - b.lon);
+  let prev = -99, lane = 0;
+  for (const p of ps) { lane = p.lon - prev < 7 ? (lane + 1) % 2 : 0; prev = p.lon; p.r = lane ? 503 : 470; }
+  for (const p of ps) {
+    const [x, y] = pt(p.r, p.lon), on = sel.t === 'planet' && sel.id === p.k, pp = P[p.k];
+    const edge = pp.deg < 1 / 6 || pp.deg > 30 - 1 / 6;
+    const col = nat(p.k) === 'benefic' ? '#f6d77a' : '#ff8fa8';
+    s += `<g class="hit" data-planet="${p.k}" tabindex="0" role="button" aria-label="${PN(p.k)} in ${SN(pp.sign)}">
+      <circle cx="${f(x)}" cy="${f(y)}" r="${on ? 24 : 20}" fill="${on ? '#4f6bff' : '#1c2470'}" stroke="${col}" stroke-width="${on ? 4 : 2.5}"/>
+      <text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-size="16" font-weight="600" fill="#fff">${J.PL[p.k].ab}${pp.retro && p.k !== 'ra' && p.k !== 'ke' ? 'ᴿ' : ''}</text>
+      ${edge ? `<circle cx="${f(x + 17)}" cy="${f(y - 17)}" r="6" fill="#ff6f91"/>` : ''}</g>`;
+  }
+  $('wheel').innerHTML = s;
+}
+
+/* ---------- detail panel ---------- */
+function frameCards(fn) {
+  return `<div class="three">${FRAME_BY_REF.map((F, ri) => `<div class="frame" style="color:${F.col}">${fn(F, ri)}</div>`).join('')}</div>`;
+}
+function renderDetail() {
+  const c = st.c, P = c.P, sel = st.sel;
+  let h = '';
+  if (sel.t === 'planet') {
+    const k = sel.id, p = P[k], dg = J.dignity(k, p);
+    h += `<h3>${esc(J.PL[k].n)} <span class="mute" style="font-size:18px">${PN(k)}</span></h3>`;
+    h += `<p class="mute" style="margin:0">${SN(p.sign)} ${J.fmtDeg(p.deg)}${p.retro && k !== 'ra' && k !== 'ke' ? ', retrograde' : ''} · ${esc(dg.label)} · <span class="${nat(k) === 'benefic' ? 'pos' : 'neg'}">${nat(k)}</span> here</p>`;
+    if (p.deg < 1 / 6 || p.deg > 30 - 1 / 6) h += `<p class="small warn" style="margin:6px 0 0">Within 0°10′ of a sign edge: confirm its sign in full ephemeris software.</p>`;
+    h += frameCards((F, ri) => { const hh = J.house(refSign(ri), p.sign); return `<strong>${F.name}</strong><b>${hh}</b><span>${HOUSES[hh]}</span>`; });
+    const hs = FRAME_BY_REF.map((F, ri) => J.house(refSign(ri), p.sign));
+    const kind = x => J.DUSTHANA.includes(x) ? 'a dusthana (6, 8, 12)' : J.KENDRA.includes(x) ? 'a kendra (1, 4, 7, 10)' : J.TRIKONA.includes(x) ? 'a trikona (1, 5, 9)' : [3, 11].includes(x) ? 'an upachaya (3, 6, 10, 11)' : 'a neutral house';
+    h += `<p>${PN(k)} signifies ${KARAKA[k]}. It falls in ${kind(hs[0])} from Lagna, ${kind(hs[1])} from the Moon and ${kind(hs[2])} from the Sun. ${new Set(hs.map(x => J.DUSTHANA.includes(x))).size === 1 ? 'All three frames agree on its character.' : 'The frames disagree, so its results are mixed: what is hard from one starting point is easier from another.'}</p>`;
+    const asp = J.aspectsOf(k, p, st.opt);
+    h += `<h3 style="margin-top:14px">Aspects</h3>`;
+    h += asp.length ? `<table><thead><tr><th>Sign</th><th class="L">Lagna</th><th class="C">Chandra</th><th class="S">Surya</th></tr></thead><tbody>${asp.map(a => `<tr><td>${SN(a.sign)} <span class="mute small">(${a.h}th)</span></td>${FRAME_BY_REF.map((F, ri) => `<td>${J.house(refSign(ri), a.sign)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+      : `<p class="mute">No aspects with the current setting.</p>`;
+  } else {
+    const s = sel.id, occ = J.ORDER.filter(k => P[k].sign === s), by = J.aspectedBy(c, s, st.opt).filter(k => P[k].sign !== s);
+    h += `<h3>${SN(s)} <span class="mute" style="font-size:18px">${J.SIGNS_EN[s]} · lord ${PN(J.LORD[s])}</span></h3>`;
+    h += `<p class="mute" style="margin:0">${occ.length ? 'Holds ' + occ.map(PN).join(', ') : 'Empty'}${by.length ? ' · aspected by ' + by.map(PN).join(', ') : ''}</p>`;
+    h += frameCards((F, ri) => { const hh = J.house(refSign(ri), s), sc = J.scoreHouse(c, st.sd.nat, refSign(ri), hh, st.opt).score; return `<strong>${F.name}</strong><b>${hh}</b><span>${HOUSES[hh]}</span><span class="${sc > 0 ? 'pos' : sc < 0 ? 'neg' : ''}">Score ${sc > 0 ? '+' : ''}${sc}</span>`; });
+    h += `<p class="small mute">Tap a planet on the wheel to see it from all three frames.</p>`;
+  }
+  $('detail').innerHTML = h;
+}
+
+/* ---------- convergence table ---------- */
+function cellStyle(sc) {
+  const a = Math.min(Math.abs(sc) / 5, 1) * .75 + .1;
+  return sc > 0 ? `background:rgba(246,215,122,${a.toFixed(2)});color:${a > .45 ? '#1d1600' : '#fff'}` : sc < 0 ? `background:rgba(255,111,145,${a.toFixed(2)});color:${a > .45 ? '#2a0010' : '#fff'}` : 'background:#ffffff0c';
+}
+function renderConv() {
+  const H = st.sd.houses;
+  const all = H.filter(x => x.pos === 3).map(x => x.h), bad = H.filter(x => x.neg === 3).map(x => x.h);
+  $('convTitle').textContent = all.length
+    ? `House${all.length > 1 ? 's' : ''} ${all.join(', ')} ${all.length > 1 ? 'are' : 'is'} supported from all three frames`
+    : 'No house is supported from all three frames';
+  $('convLead').textContent = `${bad.length ? `House${bad.length > 1 ? 's' : ''} ${bad.join(', ')} ${bad.length > 1 ? 'are' : 'is'} afflicted from all three. ` : ''}A house says more when all three frames agree about it. Each cell scores one house from one frame; tap a cell to see why.`;
+  let t = `<thead><tr><th>House</th><th class="L">Lagna</th><th class="C">Chandra</th><th class="S">Surya</th><th>Agreement</th><th>Delivery</th></tr></thead><tbody>`;
+  for (const x of H) {
+    t += `<tr><td><b>${x.h}</b> <span class="mute small">${HOUSES[x.h]}</span></td>`;
+    x.per.forEach((p, ri) => {
+      const on = st.cell.h === x.h && st.cell.ri === ri;
+      t += `<td><button class="cell" data-h="${x.h}" data-ri="${ri}" style="${cellStyle(p.score)};${on ? 'outline:3px solid #fff' : ''}" aria-label="House ${x.h} from ${FRAME_BY_REF[ri].name}: ${SN(p.sign)}, score ${p.score}">${p.score > 0 ? '+' : ''}${p.score}<small>${SN(p.sign)}</small></button></td>`;
+    });
+    const m = st.meter[x.h - 1], dv = st.deliv[x.h - 1];
+    const dots = [0, 1, 2].map(i => `<i class="${i < m.support ? 's' : i < m.support + m.pressure ? 'p' : ''}"></i>`).join('');
+    t += `<td class="agree" data-col="agree"><span class="m" aria-hidden="true">${dots}</span>${esc(m.label)}</td><td class="deliv" data-col="deliv">${dv.note ? esc(dv.note) : '<span class="mute">–</span>'}</td></tr>`;
+  }
+  $('conv').innerHTML = t + '</tbody>';
+  const { h, ri } = st.cell, p = H[h - 1].per[ri], F = FRAME_BY_REF[ri];
+  $('convWhy').innerHTML = `<h3>House ${h} from <span style="color:${F.col}">${F.name}</span></h3>
+   <p class="mute" style="margin:0">${SN(p.sign)} · ${HOUSES[h]}</p>
+   <p style="font-size:40px;font-family:Marcellus,serif;margin:8px 0" class="${p.score > 0 ? 'pos' : p.score < 0 ? 'neg' : ''}">${p.score > 0 ? '+' : ''}${p.score}</p>
+   <ul class="why">${p.items.length ? p.items.map(i => `<li><span>${esc(i.why)}</span><span class="${i.v > 0 ? 'pos' : 'neg'}">${i.v > 0 ? '+' : ''}${i.v}</span></li>`).join('') : '<li>No occupants, aspects or lord factors</li>'}</ul>
+   <p class="small" style="margin:12px 0 0">Agreement across the three frames: <b>${esc(st.meter[h - 1].label)}</b> (${st.meter[h - 1].support} of 3 support, ${st.meter[h - 1].pressure} of 3 pressure). This counts frames that agree; it is not a probability.</p>
+   ${st.deliv[h - 1].note ? `<p class="small deliv" style="margin:6px 0 0"><b>${esc(st.deliv[h - 1].note)}:</b> ${st.deliv[h - 1].why.map(esc).join('; ')}.</p>` : ''}`;
+}
+
+/* ---------- timing ---------- */
+const fmtDate = jd => J.jdToDate(jd).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+const VCOL = { ke: '#c9b8ff', ve: '#ffd1e0', su: '#ff8a3d', mo: '#b9c7ff', ma: '#ff6f91', ra: '#8fd3c7', ju: '#f4c45a', sa: '#9aa6d8', me: '#a8e6a1' };
+function linkText(lord, yh) {
+  const l = J.read.periodLink(st.c, st.sd, lord, yh, st.opt), by = {};
+  l.frames.forEach((f, i) => f.ways.forEach(w => (by[w] = by[w] || []).push(FRAME_BY_REF[i].name)));
+  const and = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
+  const parts = Object.entries(by).map(([w, fr]) => `${w} this year's house from ${and(fr)}`);
+  return `${PN(lord)} period: ${parts.length ? parts.join('; ') : 'does not occupy, aspect or rule this year\u2019s house in any frame'}`;
+}
+function renderVim(jdAt) {
+  const V = st.vim, AGE = 108, YR = 365.2425, x = jd => Math.max(0, Math.min(100, (jd - st.c.jd) / YR / AGE * 100));
+  const now = J.vim.at(V, jdAt), m = V.maha.find(q => q.start <= jdAt && jdAt < q.end);
+  const blocks = V.maha.filter(q => x(q.end) > 0 && x(q.start) < 100).map(q => `<span class="maha" style="left:${x(q.start).toFixed(2)}%;width:${(x(q.end) - x(q.start)).toFixed(2)}%;background:${VCOL[q.lord]}" title="${PN(q.lord)} ${fmtDate(q.start)} – ${fmtDate(q.end)}">${J.PL[q.lord].ab}</span>`).join('');
+  let antar = '';
+  if (m) { const ax = jd => (jd - m.start) / (m.end - m.start) * 100; antar = `<div class="lab">${PN(m.lord)} mahadasha, its antardashas</div><div class="row">${m.antar.map(a => `<span class="antar" style="left:${ax(a.start).toFixed(2)}%;width:${(ax(a.end) - ax(a.start)).toFixed(2)}%;background:${VCOL[a.lord]}" title="${PN(a.lord)} ${fmtDate(a.start)} – ${fmtDate(a.end)}">${J.PL[a.lord].ab}</span>`).join('')}<span class="now" style="left:${ax(jdAt).toFixed(2)}%"></span></div>`; }
+  $('vim').innerHTML = `<div class="lab">Mahadashas from birth to age ${AGE}</div><div class="row">${blocks}<span class="now" style="left:${x(jdAt).toFixed(2)}%"></span></div>${antar}`;
+  const bal = V.balance, by = Math.floor(bal.years), bm = Math.floor((bal.years - by) * 12);
+  const a = now && m.antar.find(q => q.start <= jdAt && jdAt < q.end);
+  $('vimNow').innerHTML = now ? `<b>${PN(now.maha)}–${PN(now.antar)}</b> at this date: ${PN(now.maha)} mahadasha ${fmtDate(m.start)} – ${fmtDate(m.end)}, ${PN(now.antar)} antardasha ${fmtDate(a.start)} – ${fmtDate(a.end)}. <span class="mute">At birth ${by} years ${bm} months of the ${PN(bal.lord)} period remained. Years of ${J.vim.YEAR_DAYS} days.</span>` : 'Outside the 120-year cycle.';
+  return now;
+}
+function renderTiming() {
+  $('timingMsg').hidden = !st.future; $('timingBody').hidden = st.future;
+  if (st.future) { $('timingMsg').textContent = 'This birth date is in the future, so no years have run yet. The 12-year cycle and the planetary periods start at the birth moment; come back once it has passed, or check the date.'; return; }
+  const D = dash();
+  $('age').value = st.age;
+  $('ageOut').textContent = `${Math.floor(st.age)} years ${Math.floor((st.age % 1) * 12)} months`;
+  const local = J.jdToDate(st.c.jd + st.age * 365.2425);
+  if (document.activeElement !== $('when')) $('when').value = `${local.getFullYear()}-${String(local.getMonth() + 1).padStart(2, '0')}-${String(local.getDate()).padStart(2, '0')}`;
+  const pct = (a, b) => Math.max(0, Math.min(100, (st.c.jd + st.age * 365.2425 - a) / (b - a) * 100));
+  const rows = [['Year', D.yh, D.start, D.end, `Year ${D.yearNo}, cycle ${D.cycle}`], ['Month', D.mh, D.mStart, D.mEnd, ''], ['2½ days', D.ph, D.pStart, D.pEnd, '']];
+  $('steps').innerHTML = rows.map(([n, hh, a, b, x]) => `<div class="step"><div><b style="font-size:20px">House ${hh}</b><div class="small mute">${n}</div></div><div><div class="t"><i style="width:${pct(a, b).toFixed(1)}%"></i></div><div class="small mute">${fmtDate(a)} – ${fmtDate(b)}${x ? ' · ' + x : ''}</div></div></div>`).join('');
+  $('cycle').innerHTML = st.sd.houses.map(x => {
+    const sum = x.per.reduce((a, b) => a + b.score, 0), m = st.meter[x.h - 1], wk = m.support >= 2 || m.pressure >= 2;
+    const n = Math.max(m.support, m.pressure), wl = wk ? (m.support >= m.pressure ? `wakes: ${m.support} of 3 frames support` : `wakes: ${m.pressure} of 3 frames under pressure`) : '';
+    return `<button class="cyc${x.h === D.yh ? ' on' : ''}${wk ? ' wake' : ''}" data-yh="${x.h}" style="${cellStyle(sum / 2)}" aria-label="House ${x.h}, years ${x.h}, ${x.h + 12}, ${x.h + 24}${wk ? ', ' + wl : ''}"><b>${x.h}</b>yr ${x.h}, ${x.h + 12}…${wk ? `<span class="w">wakes ${n}/3</span>` : ''}</button>`;
+  }).join('');
+  const jdAt = st.c.jd + st.age * 365.2425 + 1e-6, vnow = renderVim(jdAt);
+  // year reading: the dasha sign treated as the 1st house in each frame
+  let r = `<h3>Year ${D.yearNo}: house ${D.yh} becomes the 1st</h3><p class="mute">${HOUSES[D.yh]}. Each frame starts the count from a different sign this year.</p>`;
+  r += frameCards((F, ri) => {
+    const s = (refSign(ri) + D.yh - 1) % 12, sc = J.scoreHouse(st.c, st.sd.nat, s, 1, st.opt), occ = J.ORDER.filter(k => st.c.P[k].sign === s);
+    return `<strong>${F.name}</strong><b>${SN(s)}</b><span>${occ.length ? occ.map(k => J.PL[k].ab).join(' ') : 'empty'}</span><span class="${sc.score > 0 ? 'pos' : sc.score < 0 ? 'neg' : ''}">As the year's 1st: ${sc.score > 0 ? '+' : ''}${sc.score}</span>`;
+  });
+  const sum = st.sd.houses[D.yh - 1].per.reduce((a, b) => a + b.score, 0);
+  const mt = st.meter[D.yh - 1];
+  r += `<p>House ${D.yh} scores ${sum > 0 ? '+' : ''}${sum} across the three frames in the birth chart (agreement: ${esc(mt.label)}). ${mt.support >= 2 ? 'This is a year when a theme the frames agree on wakes up.' : mt.pressure >= 2 ? 'This is a year when a pressure the frames agree on wakes up.' : 'The frames do not agree strongly about this house.'}</p>`;
+  if (vnow) r += `<p class="small"><b>Running periods.</b> ${esc(linkText(vnow.maha, D.yh))}. ${vnow.antar !== vnow.maha ? esc(linkText(vnow.antar, D.yh)) + '.' : ''} A year's house and a period lord that touches it point at the same theme; transits are also read alongside.</p>`;
+  $('yearRead').innerHTML = r;
+}
+
+/* ---------- strength ---------- */
+const PARTS = [['sthana', 'Position', 'sthana'], ['dig', 'Direction', 'dig'], ['kala', 'Time', 'kala'], ['chesta', 'Motion', 'chesta'], ['naisargika', 'Natural', 'naisargika'], ['drik', 'Aspects', 'drik']];
+const SUBN = { uchcha: 'Exaltation (uchcha)', saptavargaja: 'Seven divisional charts (saptavargaja)', ojayugma: 'Odd and even signs (ojayugma)', kendra: 'Angular houses (kendra)', drekkana: 'Decanate (drekkana)',
+  nathonnatha: 'Day or night (nathonnatha)', paksha: 'Lunar phase (paksha)', tribhaga: 'Third of day or night (tribhaga)', abda: 'Lord of the year (abda)', masa: 'Lord of the month (masa)', vara: 'Lord of the weekday (vara)', hora: 'Lord of the hour (hora)', ayana: 'Declination (ayana)', yuddha: 'Planetary war (yuddha)' };
+function renderBala() {
+  const K = ['su', 'mo', 'ma', 'me', 'ju', 've', 'sa'], max = Math.max(...K.flatMap(k => Object.values(st.sb[k].parts).map(Math.abs)));
+  const sub = { sthana: st.sth, kala: st.kal };
+  $('bala').innerHTML = K.map(k => {
+    const b = st.sb[k], dg = J.dignity(k, st.c.P[k]);
+    const rows = PARTS.map(([key, name, skr]) => {
+      const v = b.parts[key], bar = `<div class="r"><span>${name} <span class="mute small">(${skr})</span></span><span class="t"><i class="${v < 0 ? 'neg' : ''}" style="width:${(Math.abs(v) / max * 100).toFixed(1)}%;background:var(--chandra)"></i></span><span>${v.toFixed(0)}</span></div>`;
+      if (!sub[key]) return `<div class="part">${bar}</div>`;
+      const sp = sub[key][k].parts;
+      return `<details class="part"><summary>${bar}</summary><ul class="sub">${Object.entries(sp).map(([n, x]) => `<li><span>${SUBN[n] || n}</span><span>${x.toFixed(1)}</span></li>`).join('')}</ul></details>`;
+    }).join('');
+    const okk = b.ratio >= 1;
+    return `<div class="panel sb"><h3>${J.PL[k].n} <span class="mute" style="font-size:16px">${PN(k)} · ${esc(dg.label)}</span></h3><div class="bars">${rows}</div>
+     <p class="tot"><b>${b.rupas.toFixed(2)}</b> rupas · required ${b.required} · <span class="${okk ? 'pos' : 'neg'}">${b.ratio.toFixed(2)}×</span></p>
+     <p class="small mute" style="margin:2px 0 0">${okk ? 'Meets its classical minimum.' : 'Below its classical minimum.'} ${Math.round(b.virupas)} virupas in all.</p></div>`;
+  }).join('');
+  const bmax = Math.max(12, ...st.bb.map(x => x.rupas));
+  $('bhava').innerHTML = st.bb.map(x => `<div class="r"><span>House ${x.house} <span class="mute small">${SN(x.sign)}</span><span class="mute small" style="display:block">lord ${(x.parts.adhipati / 60).toFixed(1)} · direction ${(x.parts.dig / 60).toFixed(1)} · aspects ${(x.parts.drishti / 60).toFixed(2)}</span></span><span class="t"><i class="${x.ratio < 1 ? 'low' : ''}" style="width:${(Math.max(0, x.rupas) / bmax * 100).toFixed(1)}%"></i><u style="left:${(7 / bmax * 100).toFixed(1)}%"></u></span><span>${x.rupas.toFixed(2)}</span></div>`).join('');
+}
+
+/* ---------- 3D frames ---------- */
+const G = { yaw: -0.6, pitch: 0.45, drag: null, raf: 0, pick: 'sa' };
+const NORM = { lagna: [[1, 0, 0], [0, 0, 1]], chandra: [[0, 1, 0], [0, 0, 1]], surya: [[1, 0, 0], [0, 1, 0]] };
+function rot([x, y, z]) {
+  const cy = Math.cos(G.yaw), sy = Math.sin(G.yaw), cp = Math.cos(G.pitch), sp = Math.sin(G.pitch);
+  const x1 = cy * x + sy * z, z1 = -sy * x + cy * z, y1 = cp * y - sp * z1, z2 = sp * y + cp * z1;
+  return [x1, y1, z2];
+}
+function drawGyro() {
+  const cv = $('gyro'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const R = Math.min(w, h) * .4, cx = w / 2, cy = h / 2, P = st.c.P;
+  const proj = v => { const [x, y, z] = rot(v); return [cx + x * R, cy - y * R, z]; };
+  const items = [];
+  const frames = [['lagna', 0, '#f4c45a'], ['chandra', 1, '#b9c7ff'], ['surya', 2, '#ff8a3d']];
+  for (const [k, ri, col] of frames) {
+    const [u, v] = NORM[k], at = a => [u[0] * Math.cos(a) + v[0] * Math.sin(a), u[1] * Math.cos(a) + v[1] * Math.sin(a), u[2] * Math.cos(a) + v[2] * Math.sin(a)];
+    for (let i = 0; i < 120; i++) {
+      const a = i / 120 * 2 * Math.PI, b = (i + 1) / 120 * 2 * Math.PI, p = proj(at(a)), q = proj(at(b));
+      items.push({ z: (p[2] + q[2]) / 2, d: () => { g.strokeStyle = col; g.globalAlpha = .35 + .55 * ((p[2] + 1) / 2); g.lineWidth = 3; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); } });
+    }
+    for (let hs = 0; hs < 12; hs++) {
+      const p = proj(at(hs * Math.PI / 6)), q = proj(at(hs * Math.PI / 6).map(x => x * 1.06));
+      items.push({ z: p[2], d: () => { g.globalAlpha = .6; g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); if (hs === 0) { g.fillStyle = col; g.font = '600 14px Poppins,sans-serif'; g.fillText(`${['Lagna', 'Chandra', 'Surya'][ri]} 1`, q[0] + 4, q[1]); } } });
+    }
+    const ref = st.sd.refs[ri].sign;
+    for (const pk of J.ORDER) {
+      const a = (((P[pk].sign - ref + 12) % 12) * 30 + P[pk].deg) * Math.PI / 180, p = proj(at(a)), on = pk === G.pick;
+      items.push({ z: p[2] + .01, d: () => {
+        g.globalAlpha = .45 + .55 * ((p[2] + 1) / 2);
+        if (on) { g.setLineDash([5, 5]); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(p[0], p[1]); g.stroke(); g.setLineDash([]); }
+        g.fillStyle = on ? '#4f6bff' : '#1c2470'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], on ? 15 : 11, 0, 7); g.fill(); g.stroke();
+        g.fillStyle = '#fff'; g.font = `600 ${on ? 13 : 11}px Poppins,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(J.PL[pk].ab, p[0], p[1]); g.textAlign = 'start'; g.textBaseline = 'alphabetic';
+        if (on) { g.font = '600 13px Poppins,sans-serif'; g.fillStyle = col; g.fillText(`house ${J.house(ref, P[pk].sign)}`, p[0] + 18, p[1] + 4); }
+      } });
+    }
+  }
+  items.push({ z: 0, d: () => { const gr = g.createRadialGradient(cx - R * .05, cy - R * .05, 2, cx, cy, R * .14); gr.addColorStop(0, '#9fc0ff'); gr.addColorStop(1, '#2f5bea'); g.globalAlpha = 1; g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * .12, 0, 7); g.fill(); } });
+  items.sort((a, b) => a.z - b.z).forEach(i => i.d());
+  g.globalAlpha = 1;
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function spin() { if (!G.drag && !reduce) G.yaw += .003; drawGyro(); G.raf = requestAnimationFrame(spin); }
+function renderGyroPick() {
+  $('gyroPick').innerHTML = J.ORDER.map(k => `<button data-g="${k}" aria-pressed="${k === G.pick}">${J.PL[k].ab} ${PN(k)}</button>`).join('');
+}
+
+/* ---------- all ---------- */
+function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderConv(); renderTiming(); renderBala(); renderGyroPick(); drawGyro(); }
+
+/* ---------- events ---------- */
+function choose(el) {
+  const pk = el.closest('[data-planet]'), sg = el.closest('[data-sign]');
+  if (pk) { st.sel = { t: 'planet', id: pk.dataset.planet }; G.pick = pk.dataset.planet; logEv({ type: 'planet', id: pk.dataset.planet }); }
+  else if (sg) { st.sel = { t: 'sign', id: +sg.dataset.sign }; logEv({ type: 'sign', sign: +sg.dataset.sign }); if (sg.dataset.ri) logEv({ type: 'ring', ri: +sg.dataset.ri, sign: +sg.dataset.sign }); }
+  else return;
+  renderWheel(); renderDetail(); renderGyroPick(); checkTask();
+}
+$('wheel').addEventListener('click', e => choose(e.target));
+$('wheel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(e.target); } });
+const tog = (id, key, extra) => $(id).addEventListener('click', () => { st[key] = !st[key]; $(id).setAttribute('aria-pressed', st[key]); if (extra) extra(); renderWheel(); checkTask(); });
+tog('tAsp', 'asp');
+tog('tDasha', 'dashaOn', () => { if (!st.dashaOn && st.recount) { st.recount = false; $('tRecount').setAttribute('aria-pressed', false); } });
+tog('tRecount', 'recount', () => { if (st.recount && !st.dashaOn) { st.dashaOn = true; $('tDasha').setAttribute('aria-pressed', true); } });
+$('conv').addEventListener('click', e => { const b = e.target.closest('.cell'); if (!b) return; st.cell = { h: +b.dataset.h, ri: +b.dataset.ri }; renderConv(); logEv({ type: 'cell', h: st.cell.h, ri: st.cell.ri }); checkTask(); });
+$('gyroPick').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (!b) return; G.pick = b.dataset.g; st.sel = { t: 'planet', id: G.pick }; renderGyroPick(); renderWheel(); renderDetail(); });
+const cv = $('gyro');
+cv.addEventListener('pointerdown', e => { G.drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; });
+cv.addEventListener('pointermove', e => { if (!G.drag) return; G.yaw += (e.clientX - G.drag[0]) * .01; G.pitch = Math.max(-1.4, Math.min(1.4, G.pitch + (e.clientY - G.drag[1]) * .01)); G.drag = [e.clientX, e.clientY]; if (reduce) drawGyro(); });
+cv.addEventListener('pointerup', () => { G.drag = null; cv.style.cursor = 'grab'; });
+const gro = new ResizeObserver(() => drawGyro()); gro.observe(cv);
+
+function setAge(a) { st.age = Math.max(0, Math.min(108, a)); st.ageTouched = true; renderTiming(); if (st.dashaOn) renderWheel(); checkTask(); }
+$('age').addEventListener('input', e => { if (!st.dashaOn) { st.dashaOn = true; $('tDasha').setAttribute('aria-pressed', true); } setAge(+e.target.value); });
+$('when').addEventListener('change', e => { if (!e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); setAge((J.dateToJd(new Date(y, m - 1, d, 12)) - st.c.jd) / 365.2425); });
+$('today').addEventListener('click', () => { st.ageTouched = false; setAge((J.dateToJd(new Date()) - st.c.jd) / 365.2425); st.ageTouched = false; });
+$('cycle').addEventListener('click', e => { const b = e.target.closest('[data-yh]'); if (!b) return; const yh = +b.dataset.yh, cur = Math.floor(st.age / 12) * 12; setAge(cur + yh - 1 + .5); if (!st.dashaOn) $('tDasha').click(); });
+$('play').addEventListener('click', () => {
+  if (st.playing) { clearInterval(st.playing); st.playing = null; $('play').setAttribute('aria-pressed', false); $('play').textContent = 'Play the years'; return; }
+  if (!st.dashaOn) $('tDasha').click();
+  if (st.age > 107) setAge(0);
+  $('play').setAttribute('aria-pressed', true); $('play').textContent = 'Pause';
+  st.playing = setInterval(() => { if (st.age >= 107.9) { $('play').click(); return; } setAge(Math.floor(st.age) + 1); }, reduce ? 1200 : 700);
+});
+
+/* ---------- saved charts (sudarshana.v2) ---------- */
+const KEY = 'sudarshana.v2', DEFAULT_OPT = { moon: 'ashtami', nodes: '579', ayanamsa: 'lahiri', node: 'mean' };
+const store = { v: 2, charts: [], current: null, opt: { ...DEFAULT_OPT }, learn: { done: [], step: 1 } };
+function load() {
+  try {
+    const v2 = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (v2 && v2.v === 2) { Object.assign(store, v2); store.opt = { ...DEFAULT_OPT, ...v2.opt }; store.learn = { done: [], step: 1, ...(v2.learn || {}) }; return; }
+    const v1 = JSON.parse(localStorage.getItem('sudarshana.v1') || 'null');
+    if (v1 && v1.birth) {
+      const id = 'c' + Date.now().toString(36);
+      store.charts = [{ id, name: 'My chart', ...pickBirth(v1.birth), place: null, tzSource: 'manual', approxTime: false }];
+      store.current = id; store.opt = { ...DEFAULT_OPT, ...(v1.opt || {}) };
+      persist();
+    }
+  } catch (e) { }
+}
+function persist() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { } }
+const pickBirth = b => ({ date: b.date, time: b.time, tz: +b.tz, lat: +b.lat, lon: +b.lon });
+const currentChart = () => store.charts.find(c => c.id === store.current) || null;
+
+/* ---------- modes ---------- */
+function setMode(m) {
+  st.mode = m; document.body.dataset.mode = m;
+  $('modeLearn').setAttribute('aria-pressed', m === 'learn'); $('modeMine').setAttribute('aria-pressed', m === 'mychart');
+  const rec = currentChart();
+  st.birth = m === 'mychart' && rec ? pickBirth(rec) : { ...SAMPLE };
+  st.rec = m === 'mychart' ? rec : null;
+  st.ageTouched = false;
+  if (m === 'learn') { st.dashaOn = false; openStep(stepFromHash() || store.learn.step || 1); } else { st.step = null; recompute(); }
+}
+const modeFromHash = () => /^#learn/.test(location.hash) ? 'learn' : location.hash === '#mychart' ? 'mychart' : null;
+addEventListener('hashchange', () => { const m = modeFromHash(); if (m && m !== st.mode) setMode(m); });
+$('modeLearn').addEventListener('click', () => { location.hash = 'learn'; });
+$('modeMine').addEventListener('click', () => { location.hash = 'mychart'; });
+
+/* ---------- birthplace ---------- */
+const P = window.Places, REGION = (() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) { return null; } })();
+const country = cc => { try { return REGION ? REGION.of(cc) : cc; } catch (e) { return cc; } };
+const fmtLL = (lat, lon) => `${Math.abs(lat).toFixed(2)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(2)}° ${lon >= 0 ? 'E' : 'W'}`;
+const pl = { list: null, loading: null, hits: [], active: -1, place: null, tzSource: 'manual' };
+function loadPlaces() {
+  if (pl.loading) return pl.loading;
+  const msg = $('placeMsg');
+  msg.textContent = 'Loading the list of places…';
+  pl.loading = (async () => {
+    const r = await fetch('data/places.csv');
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const total = +r.headers.get('content-length') || 0, reader = r.body.getReader(), parts = [];
+    let got = 0;
+    for (;;) {
+      const { done, value } = await reader.read(); if (done) break;
+      parts.push(value); got += value.length;
+      msg.textContent = `Loading the list of places: ${(got / 1e6).toFixed(1)}${total ? ' of ' + (total / 1e6).toFixed(1) : ''} MB`;
+    }
+    const buf = new Uint8Array(got); let o = 0; for (const x of parts) { buf.set(x, o); o += x.length; }
+    pl.list = P.parse(new TextDecoder().decode(buf));
+    msg.textContent = `${pl.list.length.toLocaleString('en')} places loaded. Pick yours from the list.`;
+    return pl.list;
+  })().catch(e => { pl.loading = null; msg.textContent = 'The list of places could not be loaded. You can still type latitude, longitude and offset by hand.'; throw e; });
+  return pl.loading;
+}
+function renderHits() {
+  const ul = $('placeList'), inp = $('bPlace');
+  if (!pl.hits.length) { ul.hidden = true; inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); return; }
+  ul.innerHTML = pl.hits.map((p, i) => `<li role="option" id="po-${i}" data-i="${i}" aria-selected="${i === pl.active}">${esc(p.name)}, ${esc(country(p.cc))}<small>${fmtLL(p.lat, p.lon)}${p.pop ? ' · population ' + p.pop.toLocaleString('en') : ''}</small></li>`).join('');
+  ul.hidden = false; inp.setAttribute('aria-expanded', 'true');
+  if (pl.active >= 0) { inp.setAttribute('aria-activedescendant', 'po-' + pl.active); $('po-' + pl.active).scrollIntoView({ block: 'nearest' }); } else inp.removeAttribute('aria-activedescendant');
+}
+let searchT = 0;
+$('bPlace').addEventListener('focus', () => { loadPlaces().catch(() => { }); });
+$('bPlace').addEventListener('input', e => {
+  clearTimeout(searchT);
+  const q = e.target.value;
+  searchT = setTimeout(async () => {
+    try { await loadPlaces(); } catch (er) { return; }
+    if ($('bPlace').value !== q) return;
+    pl.hits = P.search(pl.list, q, 8); pl.active = -1; renderHits();
+    if (q.trim() && !pl.hits.length) $('placeMsg').textContent = 'No place by that name. Try a nearby town, or type the coordinates below.';
+  }, 120);
+});
+$('bPlace').addEventListener('keydown', e => {
+  if ($('placeList').hidden) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = pl.hits.length; pl.active = (pl.active + (e.key === 'ArrowDown' ? 1 : n - 1) + (pl.active < 0 && e.key === 'ArrowUp' ? 1 : 0)) % n; renderHits(); }
+  else if (e.key === 'Enter') { if (pl.active >= 0) { e.preventDefault(); choosePlace(pl.hits[pl.active]); } }
+  else if (e.key === 'Escape') { pl.hits = []; renderHits(); }
+});
+$('placeList').addEventListener('mousedown', e => e.preventDefault());
+$('placeList').addEventListener('click', e => { const li = e.target.closest('[data-i]'); if (li) choosePlace(pl.hits[+li.dataset.i]); });
+$('bPlace').addEventListener('blur', () => setTimeout(() => { pl.hits = []; renderHits(); }, 100));
+function choosePlace(p) {
+  $('bPlace').value = `${p.name}, ${country(p.cc)}`;
+  $('bLat').value = p.lat.toFixed(4); $('bLon').value = p.lon.toFixed(4);
+  let zone = null; try { zone = P.zoneAt(p.lat, p.lon); } catch (e) { }
+  pl.place = { name: p.name, cc: p.cc, zone }; pl.hits = []; renderHits();
+  $('placeMsg').textContent = `${p.name}, ${country(p.cc)}: ${fmtLL(p.lat, p.lon)}.`;
+  pl.tzSource = zone ? 'zone' : 'manual';
+  updateOffset();
+}
+const fmtOff = o => { const sgn = o < 0 ? '−' : '+', a = Math.abs(o), h = Math.floor(a), m = Math.round((a - h) * 60); return `UTC${sgn}${h}${m ? ':' + String(m).padStart(2, '0') : ''}`; };
+function updateOffset() {
+  const note = $('tzNote'), src = $('tzSource'), zone = pl.place && pl.place.zone;
+  note.innerHTML = '';
+  if (pl.tzSource !== 'zone' || !zone) { src.textContent = pl.tzSource === 'manual' && $('bTz').value !== '' ? 'Offset entered by you.' : ''; return; }
+  const [y, m, d] = ($('bDate').value || '').split('-').map(Number), [hh, mi] = ($('bTime').value || '').split(':').map(Number);
+  if (!y || !isFinite(hh)) { src.textContent = `Time zone ${zone}. Enter the date and time to get the offset in force then.`; return; }
+  let o; try { o = P.offsetFor(zone, y, m, d, hh, mi); } catch (e) { src.textContent = `This browser has no history for ${zone}; enter the offset by hand.`; return; }
+  $('bTz').value = +o.offset.toFixed(4);
+  src.textContent = `${fmtOff(o.offset)}, from the time-zone history for ${zone}. You can change it.`;
+  const notes = [];
+  if (o.status === 'gap') notes.push(`<div class="note">The clocks changed that night: ${esc($('bTime').value)} did not exist on that date in ${esc(zone)}, so the time on the birth record may have been read off a clock on either side of the change. Choose the offset to use:<div class="opts">${o.alternatives.map(a => `<button type="button" data-offset="${a}">${fmtOff(a)}</button>`).join('')}</div></div>`);
+  if (o.status === 'overlap') notes.push(`<div class="note">The clocks went back that night, so ${esc($('bTime').value)} happened twice in ${esc(zone)}. Choose which one:<div class="opts">${o.alternatives.slice().sort((a, b) => b - a).map((a, i) => `<button type="button" data-offset="${a}">${i ? 'Second' : 'First'}: ${fmtOff(a)}</button>`).join('')}</div></div>`);
+  if (o.uncertain) notes.push(`<div class="note">Time-zone records before 1970 are less certain, and before standard time came in, towns kept their own local time. Check the offset against a source for that year if you can.</div>`);
+  note.innerHTML = notes.join('');
+}
+$('tzNote').addEventListener('click', e => { const b = e.target.closest('[data-offset]'); if (!b) return; $('bTz').value = b.dataset.offset; $('tzSource').textContent = `${fmtOff(+b.dataset.offset)}, chosen by you from the time-zone history for ${pl.place.zone}.`; for (const x of $('tzNote').querySelectorAll('[data-offset]')) x.setAttribute('aria-pressed', x === b); });
+$('bTz').addEventListener('input', () => { pl.tzSource = 'manual'; $('tzSource').textContent = 'Offset entered by you.'; $('tzNote').innerHTML = ''; });
+for (const id of ['bDate', 'bTime']) $(id).addEventListener('change', updateOffset);
+for (const id of ['bLat', 'bLon']) $(id).addEventListener('input', () => { if (pl.place) { pl.place = null; pl.tzSource = 'manual'; $('tzSource').textContent = 'Coordinates entered by you: enter the offset too.'; $('tzNote').innerHTML = ''; } });
+
+/* ---------- form ---------- */
+function fillForm(rec) {
+  const r = rec || { name: '', date: '', time: '', tz: '', lat: '', lon: '', place: null, tzSource: 'manual', approxTime: false };
+  $('bName').value = r.name || ''; $('bDate').value = r.date; $('bTime').value = r.time; $('bTz').value = r.tz; $('bLat').value = r.lat; $('bLon').value = r.lon;
+  $('bApprox').checked = !!r.approxTime;
+  $('bPlace').value = r.place ? `${r.place.name}, ${country(r.place.cc)}` : '';
+  pl.place = r.place; pl.tzSource = r.tzSource || 'manual';
+  $('tzNote').innerHTML = ''; $('tzSource').textContent = r.place && r.tzSource === 'zone' ? `${fmtOff(+r.tz)}, from the time-zone history for ${r.place.zone}.` : r.tz !== '' ? 'Offset entered by you.' : '';
+  $('placeMsg').textContent = '';
+}
+function fillOpt() { $('optMoon').value = store.opt.moon; $('optNodes').value = store.opt.nodes; $('optAyan').value = store.opt.ayanamsa; $('optNode').value = store.opt.node; }
+function validate(b) {
+  if (!b.date || !b.time) return 'Enter the date and local time of birth.';
+  if (b.date < '1800-01-01' || b.date > '2100-12-31') return 'Dates from 1800 to 2100 only: the planet formulas here are checked for that range.';
+  if ([b.tz, b.lat, b.lon].some(x => !isFinite(x)) || $('bLat').value === '' || $('bLon').value === '' || $('bTz').value === '') return 'Pick a birthplace from the list, or type latitude, longitude and UTC offset.';
+  if (Math.abs(b.lat) > 66) return 'Births beyond 66° north or south cannot be calculated here: the ascendant changes too fast near the poles for these formulas.';
+  if (Math.abs(b.lon) > 180) return 'Longitude runs from −180 to 180.';
+  if (Math.abs(b.tz) > 14) return 'UTC offsets run from −14 to +14 hours.';
+  return null;
+}
+$('birth').addEventListener('submit', e => {
+  e.preventDefault();
+  const b = { date: $('bDate').value, time: $('bTime').value, tz: +$('bTz').value, lat: +$('bLat').value, lon: +$('bLon').value };
+  const err = validate(b); if (err) { $('formMsg').innerHTML = `<span class="warn">${esc(err)}</span>`; return; }
+  const name = $('bName').value.trim() || 'My chart';
+  let rec = st.editing ? store.charts.find(c => c.id === st.editing) : null;
+  if (!rec) { rec = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) }; store.charts.push(rec); }
+  Object.assign(rec, { name, ...b, place: pl.place, tzSource: pl.tzSource, approxTime: $('bApprox').checked });
+  store.current = rec.id; st.editing = rec.id; persist(); renderCharts();
+  st.birth = pickBirth(rec); st.rec = rec; st.ageTouched = false; recompute();
+  $('formMsg').textContent = `Saved “${name}”. Ascendant ${SN(st.c.lagna)} ${J.fmtDeg(st.c.asc % 30)}, ayanamsa ${J.fmtDeg(st.c.ayanamsa)}.`;
+  document.getElementById('wheel-sec').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+});
+$('newChart').addEventListener('click', () => { st.editing = null; fillForm(null); $('formMsg').textContent = 'New chart: fill in the birth details.'; $('bName').focus(); });
+for (const id of ['optMoon', 'optNodes', 'optAyan', 'optNode']) $(id).addEventListener('change', () => {
+  store.opt = { moon: $('optMoon').value, nodes: $('optNodes').value, ayanamsa: $('optAyan').value, node: $('optNode').value };
+  st.opt = store.opt; persist(); recompute();
+});
+
+/* ---------- saved-chart list ---------- */
+function renderCharts() {
+  const ul = $('charts');
+  if (!store.charts.length) { ul.innerHTML = '<li class="small mute" style="border:0">No charts yet. Fill in the form and save.</li>'; return; }
+  ul.innerHTML = store.charts.map(c => `<li class="${c.id === store.current ? 'on' : ''}"><button class="open" data-open="${c.id}" aria-current="${c.id === store.current}">${esc(c.name)}<small>${esc(c.date)} ${esc(c.time)}${c.place ? ' · ' + esc(c.place.name) : ''}</small></button><button class="sm" data-rename="${c.id}">Rename</button><button class="sm" data-del="${c.id}">Delete</button></li>`).join('');
+}
+let undoT = 0;
+$('charts').addEventListener('click', e => {
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.open) { store.current = t.dataset.open; st.editing = store.current; persist(); fillForm(currentChart()); renderCharts(); setMode('mychart'); }
+  else if (t.dataset.rename) { // rename in place: the artifact frame refuses prompt()
+    const c = store.charts.find(x => x.id === t.dataset.rename), li = t.closest('li');
+    li.innerHTML = `<label class="sr" for="rn">New name</label><input id="rn" class="rename" type="text" maxlength="60" value="${esc(c.name)}" aria-label="New name for ${esc(c.name)}"><button type="button" class="sm" data-rsave="${esc(c.id)}">Save</button><button type="button" class="sm" data-rcancel="1">Cancel</button>`;
+    const inp = li.querySelector('input'); inp.focus(); inp.select();
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); li.querySelector('[data-rsave]').click(); } if (e.key === 'Escape') renderCharts(); });
+  } else if (t.dataset.rsave) {
+    const c = store.charts.find(x => x.id === t.dataset.rsave), n = t.closest('li').querySelector('input').value.trim();
+    if (c && n) { c.name = n.slice(0, 60); persist(); if (st.editing === c.id) $('bName').value = c.name; }
+    renderCharts();
+  } else if (t.dataset.rcancel) renderCharts(); else if (t.dataset.del) {
+    const i = store.charts.findIndex(x => x.id === t.dataset.del), [gone] = store.charts.splice(i, 1), wasCurrent = store.current === gone.id;
+    if (wasCurrent) { store.current = store.charts[0] ? store.charts[0].id : null; st.editing = store.current; fillForm(currentChart()); }
+    persist(); renderCharts(); if (wasCurrent) setMode('mychart');
+    clearTimeout(undoT);
+    $('undo').innerHTML = `Deleted “${esc(gone.name)}”. <button type="button" class="sm" id="undoBtn">Undo</button>`;
+    $('undoBtn').onclick = () => { store.charts.splice(i, 0, gone); if (wasCurrent) { store.current = gone.id; st.editing = gone.id; fillForm(gone); } persist(); renderCharts(); $('undo').textContent = ''; clearTimeout(undoT); if (wasCurrent) setMode('mychart'); };
+    undoT = setTimeout(() => { $('undo').textContent = ''; }, 10000);
+  }
+});
+
+/* ---------- learn mode ---------- */
+const LEARN = window.LEARN, LS = LEARN.LESSONS;
+const lx = { st, ev: [], act: {
+  select: (t, id) => { st.sel = { t, id }; if (t === 'planet') G.pick = id; },
+  asp: on => { st.asp = on; $('tAsp').setAttribute('aria-pressed', on); },
+  dasha: on => { st.dashaOn = on; $('tDasha').setAttribute('aria-pressed', on); if (!on) { st.recount = false; $('tRecount').setAttribute('aria-pressed', false); } },
+  age: a => { st.age = a; st.ageTouched = true; },
+  cell: (h, ri) => { st.cell = { h, ri }; },
+} };
+function logEv(e) { if (st.mode === 'learn') lx.ev.push(e); }
+const stepFromHash = () => { const m = /^#learn-(\d)$/.exec(location.hash); return m ? Math.min(LS.length, Math.max(1, +m[1])) : null; };
+function openStep(n) {
+  st.step = n; store.learn.step = n; persist();
+  lx.ev = []; LS[n - 1].setup(lx); recompute(); renderLearn();
+}
+function renderLearn() {
+  const n = st.step, L = LS[n - 1], done = store.learn.done.includes(L.id);
+  $('learnBox').innerHTML = `<p class="kicker">Step ${n} of ${LS.length}</p>
+   <ol class="ldots" aria-label="Steps">${LS.map((x, i) => `<li><button type="button" data-step="${i + 1}" class="${store.learn.done.includes(x.id) ? 'done' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''} aria-label="Step ${i + 1}: ${esc(x.title)}${store.learn.done.includes(x.id) ? ', done' : ''}">${i + 1}</button></li>`).join('')}</ol>
+   <h2>${esc(L.title)}</h2>${L.body}
+   <div id="learnTask" class="task${done ? ' done' : ''}"><span><b>Try it.</b> ${esc(L.task.prompt)}</span>${done ? '<span class="st">Done</span>' : ''}<button type="button" id="learnGo">Show me where</button></div>
+   <div class="lnav"><button type="button" id="learnPrev" ${n === 1 ? 'disabled' : ''}>Previous</button><button type="button" class="primary" id="learnNext">${n === LS.length ? 'Try it on my chart' : 'Next'}</button></div>`;
+}
+function checkTask() {
+  if (st.mode !== 'learn' || !st.step) return;
+  const L = LS[st.step - 1];
+  if (store.learn.done.includes(L.id) || !L.task.done(lx)) return;
+  store.learn.done.push(L.id); persist(); renderLearn();
+}
+const goStep = n => { location.hash = 'learn-' + n; };
+$('learnBox').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'learnPrev' && st.step > 1) goStep(st.step - 1);
+  else if (b.id === 'learnNext') { if (st.step < LS.length) goStep(st.step + 1); else location.hash = 'mychart'; }
+  else if (b.dataset.step) goStep(+b.dataset.step);
+  else if (b.id === 'learnGo') document.getElementById(LS[st.step - 1].target).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  else if (b.classList.contains('term')) openGloss(b.dataset.term);
+});
+$('learnBox').addEventListener('keydown', e => {
+  if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.key === 'ArrowRight' && st.step < LS.length) { e.preventDefault(); goStep(st.step + 1); }
+  if (e.key === 'ArrowLeft' && st.step > 1) { e.preventDefault(); goStep(st.step - 1); }
+});
+addEventListener('hashchange', () => { if (st.mode === 'learn') { const n = stepFromHash(); if (n && n !== st.step) { openStep(n); const f = $('learnNext'); if (f) f.focus(); } } });
+
+/* ---------- glossary ---------- */
+$('glossList').innerHTML = LEARN.GLOSSARY.slice().sort((a, b) => a.term.localeCompare(b.term)).map(g => `<div data-entry="${g.key}"><dt>${esc(g.term)}<span lang="sa">${g.devanagari}</span></dt><dd>${esc(g.plain)}</dd></div>`).join('');
+function openGloss(key) {
+  const d = $('gloss');
+  for (const e of d.querySelectorAll('.hi')) e.classList.remove('hi');
+  if (!d.open) d.showModal();
+  const e = key && d.querySelector(`[data-entry="${key}"]`);
+  if (e) { e.classList.add('hi'); e.scrollIntoView({ block: 'center' }); }
+}
+$('glossBtn').addEventListener('click', () => openGloss(null));
+$('glossClose').addEventListener('click', () => $('gloss').close());
+$('gloss').addEventListener('click', e => { if (e.target === $('gloss')) $('gloss').close(); });
+
+/* ---------- boot ---------- */
+load();
+st.opt = store.opt; fillOpt();
+st.editing = store.current; fillForm(currentChart()); renderCharts();
+const startMode = modeFromHash() || (store.charts.length ? 'mychart' : 'learn');
+setMode(startMode);
+spin();
+}

@@ -1,0 +1,28 @@
+# Optional local hooks: pip install pre-commit && pre-commit install
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: check-json
+      - id: check-yaml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: detect-private-key
+      - id: mixed-line-ending
+      - id: end-of-file-fixer
+        exclude: ^(data|vendor|tests/fixtures)/
+      - id: trailing-whitespace
+        exclude: ^(data|vendor|tests/fixtures)/
+      - id: check-added-large-files
+        args: [--maxkb=8000]
+  - repo: local
+    hooks:
+      - id: check-paths
+        name: tracked files stay within the allowed paths
+        entry: node tools/check_paths.js
+        language: system
+        pass_filenames: false

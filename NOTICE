@@ -1,0 +1,25 @@
+Sudarshana
+Copyright (c) 2026 CryptoYogi LLC. Released under the MIT License (see LICENSE).
+
+This repository includes or is built from the following third-party material.
+
+data/places.csv
+  Place names, coordinates and populations from GeoNames (https://www.geonames.org/),
+  licensed under Creative Commons Attribution 4.0 (CC BY 4.0), via the all-the-cities
+  package (MIT License, https://github.com/zeke/all-the-cities). Reduced to name, country,
+  coordinates and population, with a short list of former names added by tools/build_places.js.
+
+vendor/tz-lookup.js
+  tz-lookup 6.1.25 by Darkskyapp, released under CC0 1.0 (public domain dedication),
+  https://github.com/darkskyapp/tz-lookup. Included unmodified.
+
+Test-time tools (not included, not distributed)
+  tools/oracle_setup.sh installs PyJHora (AGPL-3.0) and pyswisseph / the Swiss Ephemeris
+  (AGPL-3.0 or the Swiss Ephemeris professional licence) into a local, git-ignored
+  virtual environment. They are used only to generate reference values in tests/fixtures/
+  that this project's own code is checked against. No code from either project is copied
+  into this repository.
+
+Planetary positions use orbital elements published by Paul Schlyter ("How to compute
+planetary positions"). Strength formulas follow B. V. Raman, "Graha and Bhava Balas", and
+the Brihat Parashara Hora Shastra.
