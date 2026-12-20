@@ -39,7 +39,8 @@ async function pickPlace(page, q) {
 
 (async () => {
   const server = await serve(), base = `http://127.0.0.1:${server.address().port}/`;
-  const browser = await chromium.launch();
+  // CHROMIUM_PATH: use an already-installed Chromium instead of the one Playwright downloads.
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   try {
     // migration from sudarshana.v1
     {

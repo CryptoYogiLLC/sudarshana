@@ -16,7 +16,7 @@ Thank you for helping. This project is a teaching tool, so clarity and correctne
 ```bash
 npm install
 npx playwright install chromium
-npm test && npm run check:ui
+npm test && npm run check:ui     # CHROMIUM_PATH=/path/to/chrome to use a browser you already have
 npm start                          # http://127.0.0.1:8000
 ```
 
