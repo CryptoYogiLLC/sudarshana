@@ -1,10 +1,12 @@
 // Cloudflare Workers deploy: static files only, no server code.
 // Cloudflare's build runs `npx wrangler@4 deploy`, which runs the build command below first.
+// Pull-request builds run `npx wrangler preview`, which needs the (empty) previews block.
 {
   "name": "sudarshana",
   "compatibility_date": "2026-12-01",
   "build": { "command": "node tools/build_site.js" },
   "assets": { "directory": "./site" },
   "workers_dev": true,
-  "preview_urls": true
+  "preview_urls": true,
+  "previews": {}
 }
