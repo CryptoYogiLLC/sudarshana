@@ -122,7 +122,8 @@ test('sample chart kala totals', () => {
 // unfolded chesta kendra passes 180 degrees (it then gives more than 60) or its average of true and mean
 // longitude wraps past 0 degrees; dig bala where PyJHora gives more than its 60 maximum.
 function chestaDisputed(f, p) {
-  const k = K7[p]; if (p < 2) return false; if (f.chesta[p] > 60) return true;
+  // Sun and Moon: BPHS chesta (ayana and paksha bala) against PyJHora's 0
+  const k = K7[p]; if (p < 2) return true; if (f.chesta[p] > 60) return true;
   const ml = J.meanLon(J.chart(f.b).jd), ay = J.chart(f.b).ayanamsa, mean = J.nrm(ml[k === 'me' || k === 've' ? 'su' : k] - ay);
   return Math.abs(f.lon[k] - mean) > 180;
 }
@@ -141,10 +142,13 @@ function oracleDisputed(f, p) {
   return d;
 }
 
-test('chesta bala: Sun and Moon 0 as PyJHora; others match the oracle', () => {
+test('chesta bala: Sun its ayana bala and Moon its paksha bala (BPHS); others match the oracle', () => {
   for (const [i, f] of FX.entries()) {
-    const inp = oracleInput(f), ch = S.chesta(inp);
-    assert.equal(ch.su.total, 0); assert.equal(ch.mo.total, 0); assert.equal(f.chesta[0], 0); assert.equal(f.chesta[1], 0);
+    const inp = oracleInput(f), ch = S.chesta(inp), kb = S.kala(inp);
+    // the undoubled values: kala doubles the Sun's ayana and the Moon's paksha, chesta does not
+    near(ch.su.total, kb.su.parts.ayana / 2, 1e-9, `chart ${i} su chesta = ayana`);
+    near(ch.mo.total, kb.mo.parts.paksha / 2, 1e-9, `chart ${i} mo chesta = paksha`);
+    ['su', 'mo'].forEach(k => assert.ok(ch[k].total >= 0 && ch[k].total <= 60, `chart ${i} ${k} in range`));
     ['ma', 'me', 'ju', 've', 'sa'].forEach(k => {
       const p = K7.indexOf(k);
       assert.ok(ch[k].total >= 0 && ch[k].total <= 60, `chart ${i} ${k} in range`);

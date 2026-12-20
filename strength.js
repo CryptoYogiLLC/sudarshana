@@ -174,12 +174,13 @@
   // Chesta kendra = sighrochcha - (mean + true longitude) / 2, folded to 0..180, divided by 3.
   // Mars, Jupiter, Saturn: sighrochcha is the Sun's mean longitude. Mercury, Venus: the planet's own heliocentric
   // mean longitude is the sighrochcha and the Sun's mean longitude stands for the mean planet.
-  // Sun and Moon: 0, as PyJHora (the spec follows PyJHora where it differs from Raman). BPHS instead gives the Sun
-  // its ayana bala and the Moon its paksha bala as chesta; the page notes this.
+  // Sun and Moon (BPHS): the Sun's chesta is its ayana bala and the Moon's its paksha bala, taken before the
+  // doubling kala bala gives them, so chesta stays within 0..60. PyJHora gives both 0; docs/METHOD.md notes this.
   function chesta(inp) {
-    const ml = J.meanLon(inp.jd), ay = inp.c.ayanamsa, sid = k => nrm(ml[k] - ay);
+    const ml = J.meanLon(inp.jd), ay = inp.c.ayanamsa, sid = k => nrm(ml[k] - ay), kb = kala(inp);
     const ch = per(k => {
-      if (k === 'su' || k === 'mo') return 0;
+      if (k === 'su') return kb.su.parts.ayana / 2;
+      if (k === 'mo') return kb.mo.parts.paksha / 2;
       const inner = k === 'me' || k === 've', sig = inner ? sid(k) : sid('su'), mean = inner ? sid('su') : sid(k);
       const t = inp.lon[k], avg = Math.abs(t - mean) > 180 ? nrm((t + mean + 360) / 2) : (t + mean) / 2;
       return arc(sig, avg) / 3;

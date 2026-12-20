@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1 — 2026-12-20
+
+- Sun and Moon motional strength (chesta bala) now follow BPHS: the Sun's ayana bala and the Moon's paksha
+  bala. Their Shadbala totals rise accordingly and differ from PyJHora, which gives both 0.
+
 ## 2.0.0 — 2026-12-20
 
 First open-source release.

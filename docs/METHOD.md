@@ -47,9 +47,9 @@ method's own definition. Departures:
 | Nathonnatha | from the nearest solar midnight | midnight can fall on the wrong side of 00:00 |
 | Bhava drishti | benefic minus malefic on every house | malefic subtracted only for houses 1, 3 and 7 |
 | Bhava adhipati | lord of the sign the bhava midpoint falls in | sign at the bhava's start |
+| Chesta bala (Sun, Moon) | BPHS: the Sun's ayana bala and the Moon's paksha bala, before kala bala's doubling (0–60) | 0 for both |
 
-Same as PyJHora: Sun and Moon chesta bala are 0 (BPHS gives the Sun its ayana bala and the Moon its paksha bala
-instead; this is under review); Bhavabala on Sripati house midpoints; moolatrikona counted for the whole sign in
+Same as PyJHora: Bhavabala on Sripati house midpoints; moolatrikona counted for the whole sign in
 the rasi chart. Mean planets for chesta come from modern elements, not the Surya Siddhanta, so Mercury can
 differ by up to about 5 virupas.
 
