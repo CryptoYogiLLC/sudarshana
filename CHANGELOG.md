@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.2.0 — 2026-12-20
+
+- **Your chart in brief:** a plain-language summary above the agreement table. It names the houses all three
+  frames agree on, then the 2 of 3 tendencies, the delivery notes and the house of this year in the Sudarshana
+  cycle. Each house number opens that house in the table.
+- Learn mode has an eighth step, “Reading the chart as a whole”: the order to read the table in.
+- Pull-request preview builds on Cloudflare work: `wrangler.jsonc` has the `previews` block that
+  `wrangler preview` needs.
+
 ## 2.1.1 — 2026-12-20
 
 - The places list is now `data/places.txt` (same comma-separated format), because CDNs do not compress files

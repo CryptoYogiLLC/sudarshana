@@ -71,6 +71,55 @@
     return { nearEdge: deg < 1 || deg > 29, earlier: diff(-minutes / 60), later: diff(minutes / 60) };
   }
 
-  const api = { meter, delivery, wakes, periodLink, sensitivity };
+  /* A plain-language brief: houses at 3 of 3 first, then 2 of 3, the delivery notes, then the running year.
+     ageYears is completed years of life (null for no year). House numbers in the text are marked [[h]]. */
+  function brief(m, deliv, ageYears) {
+    const side = (k, n) => m.filter(x => x[k] === n && x[k] > x[k === 'support' ? 'pressure' : 'support']).map(x => x.h);
+    let year = null;
+    if (ageYears != null && ageYears >= 0) {
+      const yearNo = Math.floor(ageYears) + 1, yh = ((yearNo - 1) % 12) + 1, { support, pressure } = m[yh - 1];
+      const s = support >= 2 && support > pressure ? 'support' : pressure >= 2 && pressure > support ? 'pressure' : null;
+      year = { yearNo, yh, side: s, n: s === 'pressure' ? pressure : s ? support : Math.max(support, pressure) };
+    }
+    return {
+      clearest: { support: side('support', 3), pressure: side('pressure', 3) },
+      leaning: { support: side('support', 2), pressure: side('pressure', 2) },
+      delivery: deliv.filter(x => x.note).map(x => ({ h: x.h, note: x.note })),
+      year,
+    };
+  }
+
+  const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const houses = (hs, th) => `house${hs.length > 1 ? 's' : ''} ${andList(hs.map(h => `[[${h}]]` + (th ? ` (${th(h)})` : '')))}`;
+  const DELIV = {
+    'strong agreement, weak delivery': 'The frames favour it, but the strength behind it is below the classical minimum, so it may show less fully.',
+    'weak agreement, strong delivery': 'The frames say little either way, but the house and its lord are strong, so it can do more than the table suggests.',
+  };
+  const YEAR = {
+    support: { 3: 'all three frames support it, so its themes come forward now', 2: 'two of three frames support it, so its themes lean positive now' },
+    pressure: { 3: 'all three frames press on it, so its themes need care now', 2: 'two of three frames press on it, so its themes need some care now' },
+  };
+  function briefText(b, themes) {
+    const full = h => themes[h].toLowerCase(), short = h => themes[h].split(',')[0].toLowerCase(), out = [];
+    const { clearest: c3, leaning: c2 } = b;
+    if (!c3.support.length && !c3.pressure.length) out.push('No house has all three frames on one side: read the 2 of 3 rows in the table first.');
+    else {
+      out.push(c3.support.length ? `Clearest strengths: ${houses(c3.support, full)}, supported from all three frames.` : 'No house has support from all three frames.');
+      out.push(c3.pressure.length ? `Needs the most care: ${houses(c3.pressure, full)}, under pressure from all three frames.` : 'No house is under pressure from all three frames.');
+    }
+    if (c2.support.length) out.push(`Leaning to support, 2 of 3 frames: ${houses(c2.support, short)}.`);
+    if (c2.pressure.length) out.push(`Leaning to pressure, 2 of 3 frames: ${houses(c2.pressure, short)}.`);
+    for (const note of Object.keys(DELIV)) {
+      const hs = b.delivery.filter(x => x.note === note).map(x => x.h);
+      if (hs.length) out.push(`${note[0].toUpperCase() + note.slice(1)}: ${houses(hs)}. ${DELIV[note]}`);
+    }
+    if (b.year) {
+      const y = b.year, why = y.side ? YEAR[y.side][y.n] : 'the frames do not agree about it, so it is a quieter year in this chart';
+      out.push(`This year, year ${y.yearNo} of life, belongs to house [[${y.yh}]] in the Sudarshana cycle: ${why}.`);
+    }
+    return out;
+  }
+
+  const api = { meter, delivery, wakes, periodLink, sensitivity, brief, briefText };
   if (typeof module !== 'undefined') module.exports = api; else root.Jy = Object.assign(root.Jy || {}, { read: api });
 })(this);

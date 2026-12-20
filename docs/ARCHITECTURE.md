@@ -18,7 +18,8 @@ app.js  (reads all of the above, draws the page, stores charts)
    frames, aspects and house scores.
 3. **Strength** (`strength.js`): `shadbala(chart)` and `bhavabala(chart)`.
 4. **Timing** (`vimshottari.js`, `readings.js`): Vimshottari periods; the Sudarshana year, month and part for an
-   age; the agreement meter; wake-ups; sensitivity to the birth time.
+   age; the agreement meter; wake-ups; sensitivity to the birth time; the plain-language brief
+   (`brief` groups the houses, `briefText` words them, marking house numbers as `[[h]]` for the page to link).
 5. **Render** (`app.js`): the wheel, tables, strength cards, period band, lessons and glossary.
 
 ## Storage
