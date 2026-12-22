@@ -51,6 +51,7 @@ button,select,input{font:inherit;font-size:16px;color:var(--ink)}
 button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid #ffffff2a;background:#ffffff12;cursor:pointer}
 button:hover{background:#ffffff1f}
 button[aria-pressed=true]{background:var(--lagna);color:#1a1300;border-color:var(--lagna)}
+button:disabled{opacity:.45;cursor:default}
 button.primary{background:var(--lagna);color:#1a1300;border-color:var(--lagna);font-weight:600}
 input,select{min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid #ffffff30;background:#0b1035}
 :focus-visible{outline:3px solid var(--chandra);outline-offset:2px}
@@ -107,7 +108,7 @@ button.term:hover{background:none;color:var(--lagna)}
 .task{border:1px dashed #ffffff40;border-radius:12px;padding:10px 14px;margin:12px 0;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .task.done{border-style:solid;border-color:var(--good)}
 .task .st{font-weight:600;color:var(--good)}
-.lnav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+.lnav{display:flex;flex-wrap:nowrap;gap:10px;justify-content:space-between}
 #gloss{background:#0e1440;color:var(--ink);border:1px solid #ffffff2a;border-radius:18px;max-width:min(680px,94vw);max-height:86vh;padding:20px;overflow:auto}
 #gloss::backdrop{background:#0009}
 #gloss .gh{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-20px;z-index:1;background:#0e1440;margin:-20px -20px 0;padding:14px 20px}
@@ -191,8 +192,28 @@ ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
 .reasons details[open] summary::after{content:"close"}
 .reasons p{font-size:14px;color:var(--mute);margin:0 0 10px;padding-left:54px}
 .pt{flex:none;width:44px;text-align:center;border-radius:8px;font-weight:600;font-size:15px;padding:2px 0}.pt.g{background:#f6d77a;color:#1d1600}.pt.b{background:#ff6f91;color:#2a0010}
-body[data-view=simple] :is(#frames,#convergence,#strength):not(.needed),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec{display:none}
-body[data-mode=learn] #data{display:none}
+body[data-view=simple] :is(#frames,#convergence,#strength),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec{display:none}
+/* the lessons: one picture that stays in view, one idea beside it */
+body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#strength,#moreSec,.navrow){display:none}
+#learnTop{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
+#stagePic{position:sticky;top:12px}#stagePic svg{max-height:calc(100vh - 24px)}
+.stage[data-pic=rings] :is(#theme,#themeSide),.stage[data-pic=theme] :is(#wheel,#detail),.stage:not(.told) #detail,.stage:not(.withbrief) #brief,.stage.quiz #stageSide,.stage #houseTable{display:none}
+.stage[data-rings="0"] #detail .three{display:none}
+#stageSide .panel{background:#ffffff08;margin:14px 0 0;padding:16px}
+#learnText{font-size:17px}#learnText h2{margin:0 0 12px;font-size:clamp(26px,3vw,36px)}
+.parts{display:inline-flex;gap:5px;margin-left:10px;vertical-align:middle}.parts i{width:18px;height:5px;border-radius:3px;background:#ffffff26}.parts i.on{background:var(--lagna)}
+.lnav{margin-top:16px}
+.who{align-items:center;font-size:14px;color:var(--mute);padding-left:12px}.who button{min-width:0;font-size:14px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 14px}
+.clock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px;align-items:center;margin:12px 0}.clock output{grid-column:1/-1;color:var(--lagna);font-weight:500}
+#wheel .ring{transition:opacity .3s}#wheel .ring.new{animation:ringin .9s ease-out}@keyframes ringin{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+.opts{display:grid;gap:8px;margin:14px 0}.opts.four{grid-template-columns:1fr 1fr}.opts button{text-align:left;min-height:50px}.opts button:disabled{opacity:1;cursor:default;color:var(--mute)}
+.opts button.right{border-color:var(--good);background:#f6d77a26;color:var(--ink)}.opts button.wrong{border-color:var(--bad);color:var(--ink)}.opts button span{float:right}
+.answer{border-left:3px solid var(--good);padding:4px 0 4px 14px;margin:12px 0}.answer.no{border-color:var(--bad)}.answer p{margin:4px 0 0}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}
+ #stagePic{top:0;z-index:3;background:#0a0e2b;margin-inline:-16px;padding:6px 16px;border-bottom:1px solid #ffffff1a}#stagePic svg{max-height:none;width:min(100%,43vh)}
+ #learnNav{position:sticky;bottom:0;z-index:2;background:#0e1440;margin:14px -16px -16px;padding:10px 16px;border-radius:0 0 18px 18px}
+ body[data-mode=learn] :is(#chartChips,.intro){display:none}body[data-mode=learn] h1{font-size:28px}body[data-mode=learn] header{padding-top:16px}#learnTop{gap:8px;margin-bottom:6px}.ldots{flex-wrap:nowrap;width:100%;gap:4px}.ldots li{flex:1 1 0}.ldots li:last-child{flex:2.6 1 0}.ldots button{min-width:0;width:100%;padding:0 2px;font-size:13px;min-height:40px}.ldots button.done::after{content:""}.ldots button.done{border-color:var(--good);background:#f6d77a26}.who{width:100%}.who button{flex:1}.quiz #stagePic svg{width:min(100%,36vh)}.answer{scroll-margin-bottom:90px}#learnText{font-size:16px}#learnText h2{font-size:24px;margin-bottom:8px}.ldots{margin:0}}
 body[data-mode=mychart] #learnSec{display:none}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -205,7 +226,7 @@ body[data-mode=mychart] #learnSec{display:none}
   <div class="row">
    <div>
     <h1>Sudarshana Chakra</h1>
-    <p class="mute" style="margin:8px 0 0">One chart, three starting points: the ascendant (<span class="L">Lagna</span>), the Moon (<span class="C">Chandra</span>) and the Sun (<span class="S">Surya</span>), as Parashara sets out in <i>Brihat Parashara Hora Shastra</i>.</p>
+    <p class="mute intro" style="margin:8px 0 0">One chart, three starting points: the ascendant (<span class="L">Lagna</span>), the Moon (<span class="C">Chandra</span>) and the Sun (<span class="S">Surya</span>), as Parashara sets out in <i>Brihat Parashara Hora Shastra</i>.</p>
    </div>
    <div class="modes" role="group" aria-label="Mode">
     <button id="modeLearn" aria-pressed="true">Learn</button>
@@ -275,7 +296,17 @@ body[data-mode=mychart] #learnSec{display:none}
 </section>
 
 <section class="band" id="learnSec" style="padding-top:8px">
- <div class="wrap panel" id="learnBox" aria-live="polite"></div>
+ <div class="wrap">
+  <div id="learnTop"></div>
+  <div class="stage" id="stage">
+   <div id="stagePic"></div>
+   <div class="panel" id="learnBox">
+    <div id="learnText" aria-live="polite"></div>
+    <div id="stageSide"></div>
+    <div class="lnav" id="learnNav"></div>
+   </div>
+  </div>
+ </div>
 </section>
 
 <dialog id="gloss" aria-labelledby="glossTitle">
@@ -291,7 +322,7 @@ body[data-mode=mychart] #learnSec{display:none}
   <p id="themesLead"></p>
   <div class="tool">
    <div>
-    <svg id="theme" viewBox="-500 -500 1000 1000" role="group" aria-label="Theme wheel: twelve houses coloured by how the three starting points agree"></svg>
+    <div id="themeSlot"><svg id="theme" viewBox="-500 -500 1000 1000" role="group" aria-label="Theme wheel: twelve houses coloured by how the three starting points agree"></svg></div>
     <ul class="legend" aria-label="What the colours mean">
      <li><i class="sw s3"></i>All three support</li><li><i class="sw s2"></i>Two support</li>
      <li><i class="sw p3"></i>All three press</li><li><i class="sw p2"></i>Two press</li>
@@ -303,10 +334,10 @@ body[data-mode=mychart] #learnSec{display:none}
      <p>Tap a slice and the planets appear around the edge, with a line from each one that affects that house. A solid line is a planet sitting there or looking at it; a dashed line is the house’s ruling planet. The number is how much it adds or takes away, and the panel explains each one in words.</p>
     </details>
    </div>
-   <div id="themeSide">
+   <div id="sideSlot"><div id="themeSide">
     <div class="panel brief" id="brief" role="region" aria-labelledby="briefH"></div>
     <div class="panel" id="house" role="region" aria-labelledby="houseH" hidden></div>
-   </div>
+   </div></div>
   </div>
  </div>
 </section>
@@ -315,7 +346,7 @@ body[data-mode=mychart] #learnSec{display:none}
  <div class="wrap tool">
   <div>
    <div id="sensNote" class="note-box" hidden aria-live="polite"></div>
-   <svg id="wheel" viewBox="-535 -535 1070 1070" role="img" aria-label="Sudarshana Chakra wheel: twelve signs with three rings of house numbers"></svg>
+   <div id="wheelSlot"><svg id="wheel" viewBox="-535 -535 1070 1070" role="img" aria-label="Sudarshana Chakra wheel: twelve signs with three rings of house numbers"></svg></div>
    <div class="toggles">
     <button id="tAsp" aria-pressed="true">Aspects</button>
     <button id="tDasha" aria-pressed="false">This year's houses</button>
@@ -323,7 +354,7 @@ body[data-mode=mychart] #learnSec{display:none}
    </div>
    <p class="small mute" style="text-align:center;margin:10px auto 0" id="sampleNote"></p>
   </div>
-  <div class="panel" id="detail" aria-live="polite"></div>
+  <div id="detailSlot"><div class="panel" id="detail" aria-live="polite"></div></div>
  </div>
 </section>
 

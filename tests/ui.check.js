@@ -67,8 +67,11 @@ async function pickPlace(page, q) {
   // CHROMIUM_PATH: use an already-installed Chromium instead of the one Playwright downloads.
   const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   try {
+    // each part has its own browser context, so they run side by side
+    const parts = [];
+    const part = fn => parts.push(fn());
     // migration from sudarshana.v1
-    {
+    part(async () => {
       const { ctx, page, errors } = await newPage(browser, base);
       await page.goto(base + 'index.html');
       await page.evaluate(() => { localStorage.clear(); localStorage.setItem('sudarshana.v1', JSON.stringify({ birth: { date: '1990-05-01', time: '06:30', tz: 5.5, lat: 13.0878, lon: 80.2785 }, opt: { moon: 'waxing', nodes: '579' } })); });
@@ -77,7 +80,9 @@ async function pickPlace(page, q) {
       ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sudarshana.v2')).opt.moon) === 'waxing', 'v1 options migrated');
       ok(errors.length === 0, 'no page errors (migration) ' + errors.join(' | '));
       await ctx.close();
-    }
+    });
+    // the birth form, places and saved charts
+    part(async () => {
     const { ctx, page, errors } = await newPage(browser, base);
     await page.goto(base + 'index.html#mychart');
     await page.evaluate(() => localStorage.clear()); await page.reload();
@@ -124,11 +129,12 @@ async function pickPlace(page, q) {
     ok(await page.isHidden('#data'), 'Learn mode hides the birth form');
     ok(errors.length === 0, 'no page errors ' + errors.join(' | '));
     await ctx.close();
+    });
 
-    // explorer on the sample chart (Learn mode)
-    {
+    // explorer on the sample chart (My chart with nothing saved)
+    part(async () => {
       const { ctx, page, errors } = await newPage(browser, base);
-      await page.goto(base + 'index.html#learn'); await page.waitForTimeout(300);
+      await page.goto(base + 'index.html#mychart'); await page.waitForTimeout(300);
       const meter6 = await page.textContent('#conv tbody tr:nth-child(6) [data-col=agree]');
       ok(/support: strongest agreement/.test(meter6), 'house 6 agreement: ' + meter6.trim());
       ok((await page.$$('#conv [data-col=deliv]')).length === 12, 'delivery column present');
@@ -146,9 +152,9 @@ async function pickPlace(page, q) {
       ok(await page.isHidden('#sensNote'), 'no sensitivity note for the sample (ascendant 11°)');
       ok(errors.length === 0, 'no page errors (explorer) ' + errors.join(' | '));
       await ctx.close();
-    }
+    });
     // sensitivity, future and pre-1800 dates in My chart mode
-    {
+    part(async () => {
       const { ctx, page, errors } = await newPage(browser, base);
       await page.goto(base + 'index.html#mychart'); await page.evaluate(() => localStorage.clear()); await page.reload();
       const fill = async (date, time) => { await page.fill('#bDate', date); await page.fill('#bTime', time); await page.fill('#bTz', '5.5'); await page.fill('#bLat', '28.6139'); await page.fill('#bLon', '77.209'); await page.click('#birth button[type=submit]'); await page.waitForTimeout(200); };
@@ -163,82 +169,123 @@ async function pickPlace(page, q) {
       ok(/1800/.test(await page.textContent('#formMsg')), 'pre-1800 refused: ' + (await page.textContent('#formMsg')).trim());
       ok(errors.length === 0, 'no page errors (edge dates) ' + errors.join(' | '));
       await ctx.close();
-    }
-    // Learn mode: stepper, a task, glossary, sample chart regardless of saved charts
-    {
+    });
+    // Learn mode: the course, its tasks, practice, the glossary, on the sample and on a saved chart
+    part(async () => {
       const { ctx, page, errors } = await newPage(browser, base);
       await page.goto(base + 'index.html#mychart'); await page.evaluate(() => localStorage.clear()); await page.reload();
       await page.fill('#bName', 'Saved'); await page.fill('#bDate', '1990-05-01'); await page.fill('#bTime', '06:30');
       await page.fill('#bTz', '5.5'); await page.fill('#bLat', '13.0878'); await page.fill('#bLon', '80.2785');
       await page.click('#birth button[type=submit]'); await page.waitForTimeout(200);
       const mineChips = await page.textContent('#chartChips');
-      await page.goto(base + 'index.html#learn-1'); await page.waitForTimeout(300);
-      ok(/Step 1 of 8/.test(await page.textContent('#learnBox')), 'learn-1 loads step 1');
-      ok(/Lagna Mesh/.test(await page.textContent('#chartChips')), 'lessons use the sample chart (Lagna Mesh)');
-      const seen = {};
-      const collect = async n => { for (const t of await page.$$eval('#learnBox .term', b => b.map(x => x.dataset.term))) if (!(t in seen)) seen[t] = n; };
-      await collect(1);
-      for (let n = 2; n <= 8; n++) { await page.click('#learnNext'); await page.waitForTimeout(100); ok(new RegExp(`Step ${n} of 8`).test(await page.textContent('#learnBox')), `Next reaches step ${n}`); await collect(n); }
-      ok(page.url().endsWith('#learn-8'), 'hash follows the step');
-      await page.keyboard.press('ArrowLeft'); await page.waitForTimeout(150); // focus is on Next: arrow keys move
-      ok(/Step 7 of 8/.test(await page.textContent('#learnBox')), 'arrow key goes back');
-      ok(/The sample chart in brief/.test(await page.textContent('#brief')), 'brief titled for the sample chart in Learn mode');
-      ok(/Clearest strengths: houses 6 .* and 11 /.test(await page.textContent('#brief')), 'brief names houses 6 and 11: ' + (await page.textContent('#brief')).trim().slice(0, 120));
-      await page.goto(base + 'index.html#learn-8'); await page.waitForTimeout(200);
+      const L = () => page.textContent('#learnText'), go = async h => { await page.goto(base + 'index.html#' + h); await page.waitForTimeout(150); };
+      const done = async () => /Done/.test(await page.textContent('#learnTask'));
+      await go('learn-1');
+      ok(/Step 1 of 8/.test(await L()), 'learn-1 loads step 1');
+      ok(/Lagna Mesh/.test(await page.textContent('#chartChips')), 'lessons start on the sample chart (Lagna Mesh)');
+      ok(await page.isVisible('#stage #wheel') && await page.isHidden('#data') && await page.isHidden('#timing'), 'the lesson shows its picture and nothing else');
+      const seen = {}, ringsAt = {}; let parts = 0;
+      for (let n = 1; ; ) { // walk the whole course with Next
+        parts++;
+        const at = +(await L()).match(/Step (\d) of 8/)[1], part = await page.$$eval('#learnText .parts i.on', x => x.length);
+        n = at; ringsAt[at + '.' + part] = await page.$$eval('#wheel .ring', x => x.length);
+        for (const t of await page.$$eval('#learnText .term', b => b.map(x => x.dataset.term))) if (!(t in seen)) { // each term's first use opens its entry
+          const sel = `#learnText .term[data-term="${t}"] >> nth=0`;
+          if (!(await page.isVisible(sel))) await page.click('#learnText .more summary');
+          await page.click(sel);
+          seen[t] = await page.evaluate(k => { const d = document.getElementById('gloss'), e = d.querySelector(`[data-entry="${k}"]`); return d.open && !!e && e.classList.contains('hi'); }, t);
+          await page.keyboard.press('Escape');
+        }
+        await page.click('#learnNext'); await page.waitForTimeout(40);
+        if (/Practice/.test(await L())) break;
+        if (parts > 40) { ok(false, 'the course ends'); break; }
+      }
+      ok(parts > 16 && page.url().endsWith('#learn-practice'), `Next walks ${parts} short parts and ends in practice`);
+      ok(ringsAt['1.1'] === 0 && ringsAt['2.1'] === 1 && ringsAt['2.2'] === 2 && ringsAt['2.3'] === 3, 'the rings appear one by one');
+      await go('learn-3'); await page.click('#learnPrev'); await page.waitForTimeout(100);
+      ok(/Step 2 of 8/.test(await L()) && await page.$$eval('#learnText .parts i.on', x => x.length) === 3, 'Back lands on the last part of the step before');
+      await page.focus('#learnPrev'); await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+      ok(/Step 3 of 8/.test(await L()) && page.url().endsWith('#learn-3'), 'arrow keys move on and the link follows');
+      // tasks
+      ok(/Saturn.*Kanya.*house 6.*house 8.*house 10/.test((await page.click('#learnNext'), await L())), 'Saturn tells its three houses');
+      await page.click('#learnNext'); ok(!(await done()), 'step 3 waits for a tap');
+      await page.click('#wheel [data-planet=sa]');
+      ok(await done() && await page.isVisible('#detail'), 'tapping a planet completes step 3 and explains it in words');
+      ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sudarshana.v2')).learn.done.includes('learn-3')), 'done tick remembered');
+      await go('learn-6'); await page.click('#learnNext'); await page.fill('#learnAge', '5');
+      ok(await done() && /Year 6 of life: house 6/.test(await page.textContent('#learnYear')), 'the slider reaches year 6 and completes step 6');
+      await go('learn-8'); await page.click('#learnNext'); await page.click('#learnNext');
+      ok(/The sample chart in brief/.test(await page.textContent('#brief')) && await page.isVisible('#brief'), 'step 8 shows the brief for the sample chart');
+      ok(/Clearest strengths: houses 6 .* and 11 /.test(await page.textContent('#brief')), 'brief names houses 6 and 11');
       await page.click('#brief [data-bh="11"] >> nth=0'); await page.waitForTimeout(100);
       ok(/House 11: Gains/.test(await page.textContent('#house')) && await page.isHidden('#brief'), 'a house number in the brief opens that house in words');
       ok(await page.evaluate(() => document.activeElement.id === 'houseH'), 'focus moves to the house heading');
-      ok(/House 11 from/.test(await page.textContent('#convWhy')), 'the score table follows the chosen house');
       const kinds = await page.evaluate(() => ({ lines: [...new Set([...document.querySelectorAll('#theme .cause')].map(x => x.dataset.why))].sort().join(), words: [...new Set([...document.querySelectorAll('#house .reasons details')].map(x => x.dataset.k))].sort().join() }));
       ok(kinds.lines && kinds.lines === kinds.words, 'every line on the wheel has its explanation in words: ' + kinds.lines);
-      ok(!/Done/.test(await page.textContent('#learnTask')), 'step 8 waits for a why');
+      ok(!(await done()), 'step 8 waits for a why');
       await page.click('#house .reasons summary >> nth=0'); await page.waitForTimeout(100);
-      ok((await page.textContent('#house .reasons details[open] p')).length > 40 && await page.isVisible('#house .reasons details[open] p'), 'why? opens the rule behind a reason');
-      ok(/Done/.test(await page.textContent('#learnTask')), 'opening a why completes step 8');
+      ok((await page.textContent('#house .reasons details[open] p')).length > 40 && await done(), 'why? opens the rule behind a reason and completes step 8');
       await page.click('#house [data-count="0"]');
       ok(/from Lagna/.test(await page.textContent('#theme')), 'the count switch redraws the wheel from Lagna');
       await page.click('#houseBack');
-      ok(await page.isVisible('#brief') && await page.isHidden('#house'), 'back to the whole chart');
       await page.focus('#theme [data-house="3"]'); await page.keyboard.press('Enter');
       ok(/House 3: Courage/.test(await page.textContent('#house')) && await page.evaluate(() => document.activeElement.dataset.house === '3'), 'slices work from the keyboard and keep focus');
-      // simple and detailed views
+      // the same lessons on the saved chart
+      await go('learn-2'); await page.click('#learnTop [data-own="1"]'); await page.waitForTimeout(150);
+      ok(/In your chart that is/.test(await L()) && !/sample/.test(await L()) && (await page.textContent('#chartChips')) === mineChips, 'lessons switch to the saved chart');
+      await page.reload(); await page.waitForTimeout(200);
+      ok(/In your chart/.test(await L()), 'the choice of chart is remembered');
+      await page.click('#learnTop [data-own="0"]'); await page.waitForTimeout(150);
+      ok(/In the sample chart/.test(await L()), 'and switches back');
+      // practice
+      await go('learn-practice');
+      ok(await page.isDisabled('#pracNext'), 'practice waits for an answer');
+      let right = 0, explained = 0, leaks = 0;
+      for (let q = 1; q <= 6; q++) {
+        if (await page.isVisible('#theme') && /[+−]/.test(await page.textContent('#theme'))) leaks++;
+        await page.click('#learnText [data-opt="0"]');
+        if (/right/.test(await page.textContent('.answer b'))) right++;
+        if ((await page.textContent('.answer p')).length > 40) explained++;
+        await page.click('#pracNext');
+      }
+      ok(explained === 6 && leaks === 0, `six questions, each explained, none given away by the picture (${explained}, ${leaks})`);
+      ok(new RegExp(`${right} of 6 right`).test(await L()), `the score is right (${right} of 6)`);
+      await page.click('#pracAgain'); ok(/question 1 of 6/.test(await L()), 'another round starts');
+      // simple and detailed views of My chart
+      await go('mychart');
+      ok(await page.isVisible('#themes #theme') && await page.isVisible('#wheel-sec #wheel'), 'both wheels return to their places in My chart');
       ok(await page.isHidden('#strength') && await page.isHidden('#convergence') && await page.isVisible('#timing'), 'simple view hides the tables');
-      await page.goto(base + 'index.html#learn-5'); await page.waitForTimeout(150);
-      ok(await page.isVisible('#convergence'), 'a lesson that needs the table shows it in the simple view');
       await page.click('#viewDetailed');
       ok(await page.isVisible('#strength') && await page.isVisible('#frames'), 'detailed view shows everything');
+      await page.click('#theme [data-house="11"]');
+      ok(/House 11 from/.test(await page.textContent('#convWhy')), 'the score table follows the chosen house');
       await page.reload(); await page.waitForTimeout(200);
       ok(await page.isVisible('#strength'), 'the view is remembered');
       await page.click('#viewSimple');
-      await page.goto(base + 'index.html#strength'); await page.reload(); await page.waitForTimeout(200);
+      await page.goto('about:blank'); await go('strength');
       ok(await page.isVisible('#strength'), 'a link to a detailed section opens it');
-      await page.goto(base + 'index.html#learn-3'); await page.waitForTimeout(200);
-      ok(!/done/i.test(await page.textContent('#learnTask')), 'step 3 not done yet');
-      await page.click('#wheel [data-planet=sa]');
-      ok(/done/i.test(await page.textContent('#learnTask')), 'tapping Saturn completes step 3');
-      ok(await page.evaluate(() => JSON.parse(localStorage.getItem('sudarshana.v2')).learn.done.includes('learn-3')), 'done tick remembered');
       const terms = await page.evaluate(() => window.LEARN.GLOSSARY.map(g => g.key));
       const missing = terms.filter(t => !(t in seen));
       ok(missing.length === 0, 'every glossary term has a tappable first use in the lessons: missing ' + missing.join(', '));
-      for (const t of terms.filter(t => t in seen)) {
-        await page.goto(base + `index.html#learn-${seen[t]}`); await page.waitForTimeout(80);
-        await page.click(`#learnBox .term[data-term="${t}"] >> nth=0`);
-        const open = await page.evaluate(k => { const d = document.getElementById('gloss'); const e = d.querySelector(`[data-entry="${k}"]`); return d.open && e && e.classList.contains('hi'); }, t);
-        if (!open) ok(false, `glossary opens on ${t}`);
-        await page.keyboard.press('Escape');
-      }
-      ok(true, `glossary opened for ${terms.length} terms`);
+      ok(Object.values(seen).every(Boolean), `the glossary opens on each of ${terms.length} terms`);
       await page.goto(base + 'index.html#mychart'); await page.waitForTimeout(200);
       ok((await page.textContent('#chartChips')) === mineChips, 'the saved chart returns in My chart mode');
       ok(/Your chart in brief/.test(await page.textContent('#brief')), 'brief titled for your chart in My chart mode');
       ok(errors.length === 0, 'no page errors (learn) ' + errors.join(' | '));
       await ctx.close();
-    }
-    for (const w of [400, 700]) {
+    });
+    for (const w of [400, 700]) part(async () => {
       const p = await newPage(browser, base, w);
       for (const h of ['#learn', '#mychart']) {
         await p.page.goto(base + 'index.html' + h); await p.page.waitForTimeout(300);
         const sw = await p.page.evaluate(() => document.documentElement.scrollWidth);
+        if (h === '#learn' && w === 400) { // on a phone the picture stays in view with the lesson, and the lesson starts on the first screen
+          const top = await p.page.evaluate(() => document.querySelector('#learnText h2').getBoundingClientRect().bottom);
+          ok(top < 900, `lesson starts on the first screen (${Math.round(top)}px of 900)`);
+          await p.page.click('#learnNext'); await p.page.waitForTimeout(100);
+          const v = await p.page.evaluate(() => ({ pic: document.getElementById('wheel').getBoundingClientRect(), t: document.querySelector('#learnText h2').getBoundingClientRect(), n: document.getElementById('learnNext').getBoundingClientRect() }));
+          ok(v.pic.top >= 0 && v.t.top > v.pic.bottom && v.t.bottom < 900 && v.n.bottom <= 900, 'wheel, lesson and Next are on one phone screen');
+        }
         ok(sw <= w, `no sideways scroll at ${w}px ${h} (scrollWidth ${sw})`);
         if (h === '#mychart') { const fw = await p.page.evaluate(() => document.getElementById('birth').getBoundingClientRect().width); ok(fw >= w - 60, `form takes the full width at ${w}px (${Math.round(fw)})`); }
         for (const t of ['light', 'dark']) {
@@ -249,7 +296,8 @@ async function pickPlace(page, q) {
       }
       ok(p.errors.length === 0, `no page errors at ${w}px ` + p.errors.join(' | '));
       await p.ctx.close();
-    }
+    });
+    await Promise.all(parts);
   } finally { await browser.close(); server.close(); }
   console.log(failed ? `${failed} failed` : 'all passed');
   process.exit(failed ? 1 : 0);

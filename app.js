@@ -16,7 +16,7 @@ const FR = [ // drawn outer to inner; index into sd.refs
 ];
 const FRAME_BY_REF = [FR[2], FR[1], FR[0]]; // ref order: lagna, chandra, surya
 
-const st = { mode: 'learn', rec: null, editing: null, birth: null, opt: { moon: 'ashtami', nodes: '579' }, c: null, sd: null, sel: { t: 'planet', id: 'sa' }, asp: true, dashaOn: false, recount: false, age: 0, cell: { h: 6, ri: 0 }, house: null, houseRi: 0, playing: null };
+const st = { mode: 'learn', rec: null, editing: null, birth: null, opt: { moon: 'ashtami', nodes: '579' }, c: null, sd: null, sel: { t: 'planet', id: 'sa' }, asp: true, dashaOn: false, recount: false, age: 0, cell: { h: 6, ri: 0 }, house: null, houseRi: 0, rings: 3, ringNew: null, spot: null, mask: null, playing: null };
 
 /* ---------- geometry ---------- */
 const th = lon => (165 + lon) * Math.PI / 180;
@@ -90,6 +90,8 @@ function renderWheel() {
   // rings
   const aspSigns = !D && sel.t === 'planet' && st.asp ? J.aspectsOf(sel.id, P[sel.id], st.opt).map(a => a.sign) : [];
   for (const F of FR) {
+    if (F.ri >= st.rings) continue;
+    s += `<g class="ring${st.ringNew === F.ri ? ' new' : ''}" ${st.spot != null && st.spot !== F.ri ? 'opacity=".25"' : ''}>`;
     const R0 = refSign(F.ri), base = D ? (R0 + D.yh - 1) % 12 : null, start = st.recount && D ? base : R0;
     for (let i = 0; i < 12; i++) {
       const h = J.house(start, i);
@@ -102,9 +104,11 @@ function renderWheel() {
       if (h === 1) s += `<circle cx="${f(x)}" cy="${f(y)}" r="20" fill="none" stroke="${F.col}" stroke-width="3"/>`;
       s += `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-size="${h === 1 ? 24 : 22}" font-weight="${dark || h === 1 ? 600 : 500}" fill="${dark ? '#14102a' : h === 1 ? F.col : '#eef0ff'}">${h}</text>`;
     }
+    s += '</g>';
   }
   // ring captions at Makara-top position
   for (const F of FR) {
+    if (F.ri >= st.rings) continue;
     const [x, y] = pt(F.r2 - 14, 9 * 30 + 4);
     s += `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="15" letter-spacing="1" fill="${F.col}" font-weight="600">${F.name.toUpperCase()}</text>`;
   }
@@ -112,11 +116,14 @@ function renderWheel() {
   // centre text
   let c1 = '', c2 = '';
   if (D) { c1 = `Year ${D.yearNo}`; c2 = `House ${D.yh} from each`; }
+  else if (sel.t === 'none') c1 = sel.id;
   else if (sel.t === 'planet') { c1 = J.PL[sel.id].n; c2 = FRAME_BY_REF.map((F, ri) => J.house(refSign(ri), P[sel.id].sign)).join(' · '); }
   else { c1 = SN(sel.id); c2 = FRAME_BY_REF.map((F, ri) => J.house(refSign(ri), sel.id)).join(' · '); }
   s += `<text y="-22" text-anchor="middle" font-size="46" fill="#eef0ff" style="font-family:Marcellus,serif">${esc(c1)}</text>`;
+  if (!D && sel.t === 'planet') s += `<text y="-70" text-anchor="middle" font-size="24" fill="#c4caee">${PN(sel.id)}</text>`;
   s += `<text y="34" text-anchor="middle" font-size="${D ? 26 : 36}" font-weight="500" fill="#eef0ff">${esc(c2)}</text>`;
-  if (!D) s += `<text y="74" text-anchor="middle" font-size="19" fill="#a7aed6">Lagna · Chandra · Surya</text>`;
+  if (st.rings < 3 && !D) s = s.slice(0, s.lastIndexOf('<text')); // no three-ring summary before there are three rings
+  if (!D && st.rings === 3 && sel.t !== 'none') s += `<text y="74" text-anchor="middle" font-size="19" fill="#a7aed6">Lagna · Chandra · Surya</text>`;
   // aspect curves
   if (!D && sel.t === 'planet' && st.asp) {
     const [px, py] = pt(470, P[sel.id].lon);
@@ -151,6 +158,7 @@ function frameCards(fn) {
   return `<div class="three">${FRAME_BY_REF.map((F, ri) => `<div class="frame" style="color:${F.col}">${fn(F, ri)}</div>`).join('')}</div>`;
 }
 function renderDetail() {
+  if (st.sel.t === 'none') { $('detail').innerHTML = ''; return; }
   const c = st.c, P = c.P, sel = st.sel;
   let h = '';
   if (sel.t === 'planet') {
@@ -233,16 +241,17 @@ function renderTheme() {
   const sel = st.house, C = 295, yh = st.ageNow == null ? null : Math.floor(st.ageNow) % 12 + 1;
   let s = '', lines = '', people = '';
   for (let h = 1; h <= 12; h++) {
-    const dim = sel && sel !== h, a0 = AGREE[agreeOf(h)], a = dim ? [a0[0], '#d9def8', a0[2]] : a0, [x, y] = pt(C, h * 30 - 15), per = st.sd.houses[h - 1].per;
+    const dim = sel && sel !== h, a0 = st.mask ? ['#1a2050', '#eef0ff', st.mask === h ? 'the question is about this house' : ''] : AGREE[agreeOf(h)], a = dim ? [a0[0], '#d9def8', a0[2]] : a0, [x, y] = pt(C, h * 30 - 15), per = st.sd.houses[h - 1].per;
     const marks = per.map((p, i) => `<text x="${f(x + (i - 1) * 30)}" y="${f(y + 53)}" text-anchor="middle" font-size="30" font-weight="600" fill="${a[1]}">${p.score > 0 ? '+' : p.score < 0 ? '−' : '·'}</text>`).join('');
-    s += `<g class="slice" data-house="${h}" tabindex="0" role="button" aria-pressed="${sel === h}" aria-label="House ${h}, ${HOUSES[h]}: ${a[2]}">
+    s += `<g class="slice" data-house="${h}" tabindex="0" role="button" aria-pressed="${sel === h}" aria-label="House ${h}, ${HOUSES[h]}${a[2] ? ': ' + a[2] : ''}">
       <path class="edge" d="${wedge(h - 1, 150, 420)}" fill="${a[0]}" stroke="#0a0e2b" stroke-width="5" ${dim ? 'fill-opacity=".32"' : ''}/>
       <text x="${f(x - 24)}" y="${f(y - 27)}" text-anchor="middle" font-size="34" font-weight="600" fill="${a[1]}">${h}</text>
       <g transform="translate(${f(x)} ${f(y - 62)}) scale(1.85)" style="color:${a[1]}">${icon(h)}</g>
-      <text x="${f(x)}" y="${f(y + 16)}" text-anchor="middle" font-size="31" font-weight="500" fill="${a[1]}">${SHORT[h]}</text>${marks}</g>`;
+      <text x="${f(x)}" y="${f(y + 16)}" text-anchor="middle" font-size="31" font-weight="500" fill="${a[1]}">${SHORT[h]}</text>${st.mask ? '' : marks}</g>`;
   }
-  if (yh) { const [x1, y1] = pt(428, yh * 30 - 29), [x2, y2] = pt(428, yh * 30 - 1); s += `<path d="M${f(x1)} ${f(y1)}A428 428 0 0 0 ${f(x2)} ${f(y2)}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`; }
-  let mid = ['Tap a', 'house', ''];
+  if (yh && !st.mask) { const [x1, y1] = pt(428, yh * 30 - 29), [x2, y2] = pt(428, yh * 30 - 1); s += `<path d="M${f(x1)} ${f(y1)}A428 428 0 0 0 ${f(x2)} ${f(y2)}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`; }
+  if (st.mask) s += `<path d="${wedge(st.mask - 1, 150, 420)}" fill="none" stroke="#f4c45a" stroke-width="8" pointer-events="none"/>`;
+  let mid = st.mask ? ['House', st.mask, ''] : ['Tap a', 'house', ''];
   if (sel) {
     const ri = st.houseRi, F = FRAME_BY_REF[ri], ref = refSign(ri), per = st.sd.houses[sel - 1].per[ri], by = {};
     for (const i of per.items) (by[i.k] = by[i.k] || []).push(i);
@@ -270,7 +279,7 @@ function renderTheme() {
     : `<text y="-6" text-anchor="middle" font-size="42" fill="#eef0ff" style="font-family:Marcellus,serif">${mid[0]}</text><text y="42" text-anchor="middle" font-size="42" fill="#eef0ff" style="font-family:Marcellus,serif">${mid[1]}</text>`;
   $('theme').innerHTML = s;
 }
-const ofSample = () => st.mode === 'learn' || !st.rec;
+const ofSample = () => !st.rec;
 function renderBrief() {
   const lines = J.read.briefText(J.read.brief(st.meter, st.deliv, st.ageNow), HOUSES);
   const link = h => `<button type="button" class="hlink" data-bh="${h}" aria-label="Show why for house ${h}">${h}</button>`;
@@ -297,11 +306,14 @@ function renderHouse() {
     <p>The points are this page’s way of putting Parashara’s rules into numbers. Agreement counts how many of the three starting points lean the same way; it is not a probability and not a forecast.${t.delivery.why.length ? ' On strength: ' + esc(t.delivery.why.join('; ')) + '.' : ''}</p>
     <p><button type="button" id="houseTable">See house ${h} in the score table</button></p></details>`;
 }
+function leadCount(h) { // the count that shows the majority side most clearly
+  const m = st.meter[h - 1], per = st.sd.houses[h - 1].per, sgn = m.pressure > m.support ? -1 : 1;
+  return per.reduce((best, p, i) => p.score * sgn > per[best].score * sgn ? i : best, 0);
+}
 function pickHouse(h, ri, focus) {
   st.house = h;
   if (h) {
-    const m = st.meter[h - 1], per = st.sd.houses[h - 1].per, sgn = m.pressure > m.support ? -1 : 1;
-    st.houseRi = ri != null ? ri : per.reduce((best, p, i) => p.score * sgn > per[best].score * sgn ? i : best, 0); // the count that shows the majority side most clearly
+    st.houseRi = ri != null ? ri : leadCount(h);
     st.cell = { h, ri: st.houseRi }; renderConv(); logEv({ type: 'house', h });
   }
   renderTheme(); renderHouse(); checkTask();
@@ -313,7 +325,7 @@ $('house').addEventListener('toggle', e => {
   if (e.target.open && e.target.closest('.reasons')) { logEv({ type: 'why', h: st.house }); checkTask(); }
 }, true); // toggle does not bubble
 const sliceEl = h => document.querySelector(`#theme [data-house="${h}"]`);
-const pickSlice = e => { const g = e.target.closest('[data-house]'); if (!g) return; const h = +g.dataset.house; pickHouse(st.house === h ? null : h, null, () => sliceEl(h).focus({ preventScroll: true })); };
+const pickSlice = e => { if (st.quiz) return; const g = e.target.closest('[data-house]'); if (!g) return; const h = +g.dataset.house; pickHouse(st.house === h ? null : h, null, () => sliceEl(h).focus({ preventScroll: true })); };
 $('theme').addEventListener('click', pickSlice);
 $('theme').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSlice(e); } });
 $('brief').addEventListener('click', e => { const b = e.target.closest('[data-bh]'); if (b) pickHouse(+b.dataset.bh, null, () => $('houseH').focus({ preventScroll: true })); });
@@ -454,6 +466,7 @@ function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(
 
 /* ---------- events ---------- */
 function choose(el) {
+  if (st.quiz) return; // the wheel answers no practice questions
   const pk = el.closest('[data-planet]'), sg = el.closest('[data-sign]');
   if (pk) { st.sel = { t: 'planet', id: pk.dataset.planet }; G.pick = pk.dataset.planet; logEv({ type: 'planet', id: pk.dataset.planet }); }
   else if (sg) { st.sel = { t: 'sign', id: +sg.dataset.sign }; logEv({ type: 'sign', sign: +sg.dataset.sign }); if (sg.dataset.ri) logEv({ type: 'ring', ri: +sg.dataset.ri, sign: +sg.dataset.sign }); }
@@ -474,13 +487,13 @@ cv.addEventListener('pointermove', e => { if (!G.drag) return; G.yaw += (e.clien
 cv.addEventListener('pointerup', () => { G.drag = null; cv.style.cursor = 'grab'; });
 const gro = new ResizeObserver(() => drawGyro()); gro.observe(cv);
 
-function setAge(a) { st.age = Math.max(0, Math.min(108, a)); st.ageTouched = true; renderTiming(); if (st.dashaOn) renderWheel(); checkTask(); }
+function setAge(a) { st.age = Math.max(0, Math.min(108, a)); st.ageTouched = true; renderTiming(); if (st.dashaOn) renderWheel(); syncClock(); checkTask(); }
 $('age').addEventListener('input', e => { if (!st.dashaOn) { st.dashaOn = true; $('tDasha').setAttribute('aria-pressed', true); } setAge(+e.target.value); });
 $('when').addEventListener('change', e => { if (!e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); setAge((J.dateToJd(new Date(y, m - 1, d, 12)) - st.c.jd) / 365.2425); });
 $('today').addEventListener('click', () => { st.ageTouched = false; setAge((J.dateToJd(new Date()) - st.c.jd) / 365.2425); st.ageTouched = false; });
 $('cycle').addEventListener('click', e => { const b = e.target.closest('[data-yh]'); if (!b) return; const yh = +b.dataset.yh, cur = Math.floor(st.age / 12) * 12; setAge(cur + yh - 1 + .5); if (!st.dashaOn) $('tDasha').click(); });
 $('play').addEventListener('click', () => {
-  if (st.playing) { clearInterval(st.playing); st.playing = null; $('play').setAttribute('aria-pressed', false); $('play').textContent = 'Play the years'; return; }
+  if (st.playing) { clearInterval(st.playing); st.playing = null; $('play').setAttribute('aria-pressed', false); $('play').textContent = 'Play the years'; syncClock(); return; }
   if (!st.dashaOn) $('tDasha').click();
   if (st.age > 107) setAge(0);
   $('play').setAttribute('aria-pressed', true); $('play').textContent = 'Pause';
@@ -512,15 +525,18 @@ function setMode(m) {
   st.mode = m; document.body.dataset.mode = m; st.house = null;
   $('modeLearn').setAttribute('aria-pressed', m === 'learn'); $('modeMine').setAttribute('aria-pressed', m === 'mychart');
   const rec = currentChart();
-  st.birth = m === 'mychart' && rec ? pickBirth(rec) : { ...SAMPLE };
-  st.rec = m === 'mychart' ? rec : null;
-  st.ageTouched = false; placeThemes();
-  if (m === 'learn') { st.dashaOn = false; openStep(stepFromHash() || store.learn.step || 1); } else { st.step = null; recompute(); }
+  st.rec = m === 'mychart' || store.learn.own ? rec : null; // lessons can run on the learner's own chart
+  st.birth = st.rec ? pickBirth(st.rec) : { ...SAMPLE };
+  if (st.playing) $('play').click();
+  st.ageTouched = false; st.quiz = null; st.mask = null; st.spot = null; st.rings = 3; stagePieces(m === 'learn'); placeThemes();
+  if (st.sel.t === 'none') st.sel = { t: 'planet', id: 'sa' };
+  if (m === 'learn') { lx.act.dasha(false); recompute(); if (isPractice()) openPractice(); else openStep(stepFromHash() || store.learn.step || 1); } else { st.step = null; lx.act.asp(true); recompute(); }
 }
-// The glance comes first for a saved chart, after the form when there is none, and after the rings in the lessons.
-function placeThemes() {
-  const t = $('themes');
-  if (st.mode === 'learn') $('wheel-sec').after(t); else if (st.rec) $('data').before(t); else $('data').after(t);
+// The glance comes first for a saved chart, and after the form when there is none.
+function placeThemes() { if (st.rec) $('data').before($('themes')); else $('data').after($('themes')); }
+// The lessons borrow the two wheels and their panels, so there is only ever one of each.
+function stagePieces(learn) {
+  for (const [id, slot, there] of [['wheel', 'wheelSlot', 'stagePic'], ['theme', 'themeSlot', 'stagePic'], ['detail', 'detailSlot', 'stageSide'], ['themeSide', 'sideSlot', 'stageSide']]) $(learn ? there : slot).appendChild($(id));
 }
 /* Simple view: the glance, the rings and the timing. Detailed adds the 3D frames, the score table and the strengths. */
 function setView(v) {
@@ -530,10 +546,14 @@ function setView(v) {
 $('viewSimple').addEventListener('click', () => setView('simple'));
 $('viewDetailed').addEventListener('click', () => setView('detailed'));
 $('moreBtn').addEventListener('click', () => { setView('detailed'); $('frames').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
+const SECTIONS = ['themes', 'wheel-sec', 'frames', 'convergence', 'timing', 'strength'];
 function showHashSection() { // a link straight to a section opens the view that has it
   const id = location.hash.slice(1);
   if (id === 'method') $('methodBox').open = true;
-  if (['frames', 'convergence', 'strength'].includes(id)) { setView('detailed'); $(id).scrollIntoView(); }
+  if (!SECTIONS.includes(id)) return;
+  if (st.mode === 'learn') setMode('mychart');
+  if (['frames', 'convergence', 'strength'].includes(id)) setView('detailed');
+  $(id).scrollIntoView();
 }
 addEventListener('hashchange', showHashSection);
 document.querySelector('nav a[href="#method"]').addEventListener('click', () => { $('methodBox').open = true; });
@@ -704,44 +724,139 @@ const lx = { st, ev: [], act: {
   asp: on => { st.asp = on; $('tAsp').setAttribute('aria-pressed', on); },
   dasha: on => { st.dashaOn = on; $('tDasha').setAttribute('aria-pressed', on); if (!on) { st.recount = false; $('tRecount').setAttribute('aria-pressed', false); } },
   age: a => { st.age = a; st.ageTouched = true; },
-  cell: (h, ri) => { st.cell = { h, ri }; },
+  rings: n => { st.ringNew = n > st.rings ? n - 1 : null; st.rings = n; },
+  house: h => { st.house = h; if (h) st.houseRi = leadCount(h); },
 } };
-function logEv(e) { if (st.mode === 'learn') lx.ev.push(e); }
+function logEv(e) { if (st.mode !== 'learn') return; lx.ev.push(e); if (/planet|sign/.test(e.type)) $('stage').classList.add('told'); }
 const stepFromHash = () => { const m = /^#learn-(\d)$/.exec(location.hash); return m ? Math.min(LS.length, Math.max(1, +m[1])) : null; };
-function openStep(n) {
-  st.step = n; store.learn.step = n; persist();
-  lx.ev = []; st.house = null; LS[n - 1].setup(lx); recompute(); renderLearn();
-  for (const id of ['frames', 'convergence', 'strength']) $(id).classList.toggle('needed', LS[n - 1].target === id); // shown for this step even in the simple view
+const isPractice = () => location.hash === '#learn-practice';
+const isDone = id => store.learn.done.includes(id);
+const goStep = (n, beat) => { st.nextBeat = beat || 0; if (location.hash === '#learn-' + n) openStep(n); else location.hash = 'learn-' + n; };
+
+function drawStage(pic, cls = '') {
+  const el = $('stage'); el.className = 'stage ' + cls; el.dataset.pic = pic; el.dataset.rings = st.rings;
+  renderWheel(); st.ringNew = null; renderDetail(); renderTheme(); renderHouse(); renderTiming();
 }
-function renderLearn() {
-  const n = st.step, L = LS[n - 1], done = store.learn.done.includes(L.id);
-  $('learnBox').innerHTML = `<p class="kicker">Step ${n} of ${LS.length}</p>
-   <ol class="ldots" aria-label="Steps">${LS.map((x, i) => `<li><button type="button" data-step="${i + 1}" class="${store.learn.done.includes(x.id) ? 'done' : ''}" ${i + 1 === n ? 'aria-current="step"' : ''} aria-label="Step ${i + 1}: ${esc(x.title)}${store.learn.done.includes(x.id) ? ', done' : ''}">${i + 1}</button></li>`).join('')}</ol>
-   <h2>${esc(L.title)}</h2>${L.body}
-   <div id="learnTask" class="task${done ? ' done' : ''}"><span><b>Try it.</b> ${esc(L.task.prompt)}</span>${done ? '<span class="st">Done</span>' : ''}<button type="button" id="learnGo">Show me where</button></div>
-   <div class="lnav"><button type="button" id="learnPrev" ${n === 1 ? 'disabled' : ''}>Previous</button><button type="button" class="primary" id="learnNext">${n === LS.length ? 'Try it on my chart' : 'Next'}</button></div>`;
+function renderLearnTop() {
+  const rec = currentChart(), own = !!st.rec, name = rec ? (rec.name === 'My chart' ? 'My chart' : rec.name) : 'My chart';
+  $('learnTop').innerHTML = `<ol class="ldots" aria-label="Steps">${LS.map((x, i) => `<li><button type="button" data-step="${i + 1}" class="${isDone(x.id) ? 'done' : ''}" ${i + 1 === st.step ? 'aria-current="step"' : ''} aria-label="Step ${i + 1}: ${esc(x.title)}${isDone(x.id) ? ', done' : ''}">${i + 1}</button></li>`).join('')}<li><button type="button" data-practice class="${isDone('practice') ? 'done' : ''}" ${st.quiz ? 'aria-current="step"' : ''}>Practice</button></li></ol>
+   <div class="modes who" role="group" aria-label="Which chart to learn on"><span>Learn on</span><button type="button" data-own="0" aria-pressed="${!own}">Sample</button><button type="button" data-own="1" aria-pressed="${own}">${esc(name)}</button></div>`;
+}
+function openStep(n) {
+  const L = LS[n - 1];
+  st.step = n; store.learn.step = n; persist();
+  st.quiz = null; st.mask = null; st.spot = null; lx.ev = [];
+  st.facts = LEARN.facts(st, { sample: !st.rec, jd: J.dateToJd(new Date()) });
+  openBeat(Math.min(st.nextBeat || 0, L.beats.length - 1)); st.nextBeat = 0;
+}
+function openBeat(i) {
+  const L = LS[st.step - 1], B = L.beats[i], f = st.facts;
+  if (st.playing) $('play').click();
+  st.beat = i; B.set(lx, f); drawStage(B.pic, B.brief ? 'withbrief' : ''); renderLearnTop();
+  const more = B.more ? `<details class="more"><summary>Tell me more</summary>${B.more(f)}</details>` : '';
+  $('learnText').innerHTML = `<p class="kicker">Step ${st.step} of ${LS.length}<span class="parts" role="img" aria-label="Part ${i + 1} of ${L.beats.length}">${L.beats.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</span></p>
+   <h2>${esc(L.title)}</h2>${B.text(f)}${B.slider ? '<div class="clock"><button type="button" id="learnPlay">Play</button><input type="range" id="learnAge" min="0" max="107" step="1" aria-label="Age in years"><output id="learnYear"></output></div>' : ''}
+   ${i === L.task.at ? taskHtml(L) : ''}${more}`;
+  const last = i === L.beats.length - 1;
+  $('learnNav').innerHTML = `<button type="button" id="learnPrev" ${st.step === 1 && !i ? 'disabled' : ''}>Back</button><button type="button" class="primary" id="learnNext">${!last ? 'Next' : st.step === LS.length ? 'Practise' : 'Next step'}</button>`;
+  syncClock();
+}
+const taskHtml = L => { const done = isDone(L.id); return `<div id="learnTask" class="task${done ? ' done' : ''}"><span><b>Try it.</b> ${esc(L.task.prompt(st.facts))}</span>${done ? '<span class="st">Done</span>' : ''}</div>`; };
+function syncClock() {
+  const a = $('learnAge'); if (!a) return;
+  const D = dash(); a.value = Math.floor(st.age); $('learnPlay').textContent = st.playing ? 'Pause' : 'Play';
+  $('learnYear').textContent = `Year ${D.yearNo} of life: house ${D.yh}, ${HOUSES[D.yh].toLowerCase()}`;
 }
 function checkTask() {
   if (st.mode !== 'learn' || !st.step) return;
   const L = LS[st.step - 1];
-  if (store.learn.done.includes(L.id) || !L.task.done(lx)) return;
-  store.learn.done.push(L.id); persist(); renderLearn();
+  if (st.beat !== L.task.at || isDone(L.id) || !L.task.done(lx, st.facts)) return;
+  store.learn.done.push(L.id); persist(); renderLearnTop();
+  $('learnTask').outerHTML = taskHtml(L); // only the task changes, so a slider being dragged stays in hand
 }
-const goStep = n => { location.hash = 'learn-' + n; };
-$('learnBox').addEventListener('click', e => {
+// After moving on, bring the picture back to the top and keep the keyboard on the way forward.
+function settle(id = 'learnNext') {
+  const y = $('stage').getBoundingClientRect().top;
+  if (y < 0 || innerWidth <= 860) scrollTo({ top: scrollY + y, behavior: 'auto' });
+  const b = $(id); if (b && !b.disabled) b.focus({ preventScroll: true });
+}
+function turn(d) {
+  if (st.quiz) return;
+  const n = st.beat + d;
+  if (n >= 0 && n < LS[st.step - 1].beats.length) { openBeat(n); settle(d > 0 ? 'learnNext' : 'learnPrev'); }
+  else if (d < 0 && st.step > 1) goStep(st.step - 1, 99);
+  else if (d > 0) { if (st.step < LS.length) goStep(st.step + 1); else location.hash = 'learn-practice'; }
+}
+
+/* ---------- practice ---------- */
+function openPractice() {
+  st.step = null; st.house = null; st.rings = 3; lx.act.dasha(false);
+  st.quiz = { qs: LEARN.practice.round(st, LEARN.practice.random(Date.now())), i: 0, picked: null, missed: [] };
+  renderPractice();
+}
+function renderPractice() {
+  const Z = st.quiz, q = Z.qs[Z.i], total = Z.qs.length;
+  if (st.playing) $('play').click();
+  renderLearnTop();
+  if (!q) { // the end of a round
+    st.mask = null; st.house = null; st.spot = null; lx.act.dasha(false); drawStage('theme', 'quiz');
+    const right = total - Z.missed.length, steps = [...new Set(Z.missed.map(m => m.step))].sort();
+    $('learnText').innerHTML = `<p class="kicker">Practice</p><h2>${right} of ${total} right</h2>
+      <p>${right === total ? 'You can read this wheel. Try another round, or read your own chart with fresh eyes.' : 'Each miss points to an idea worth a second look:'}</p>
+      ${steps.length ? `<div class="opts">${steps.map(n => `<button type="button" data-step="${n}">Step ${n}: ${esc(LS[n - 1].title)}</button>`).join('')}</div>` : ''}`;
+    $('learnNav').innerHTML = `<button type="button" id="pracAgain">Another round</button><button type="button" class="primary" id="learnMine">${currentChart() ? 'See my chart' : 'Make my chart'}</button>`;
+    return;
+  }
+  const answered = Z.picked != null, g = q.show;
+  // the picture asks first, and shows the answer once there is one
+  st.mask = null; st.house = null; st.spot = null; lx.act.dasha(false); lx.act.asp(false); lx.act.select('none', '');
+  if (g.pic === 'theme') { if (answered) { st.house = g.house; st.houseRi = g.ri != null ? g.ri : leadCount(g.house); } else st.mask = g.house; }
+  else if (g.planet) { st.spot = g.ri; if (answered) lx.act.select('planet', g.planet); else lx.act.select('none', `Find ${J.PL[g.planet].ab}`); }
+  else { lx.act.select('none', `Age ${g.age}`); if (answered) { lx.act.dasha(true); lx.act.age(g.age + .5); } }
+  drawStage(g.pic, 'quiz');
+  if (answered && g.ri != null && g.house) for (const c of document.querySelectorAll('#theme .cause')) c.classList.toggle('faint', c.dataset.why !== g.planet); // the line asked about stands out
+  const ok = Z.picked === q.answer;
+  $('learnText').innerHTML = `<p class="kicker">Practice · question ${Z.i + 1} of ${total}<span class="parts" aria-hidden="true">${Z.qs.map((_, k) => `<i class="${k <= Z.i ? 'on' : ''}"></i>`).join('')}</span></p>
+    <p style="font-size:19px">${esc(q.prompt)}</p>
+    <div class="opts${q.options.length === 4 ? ' four' : ''}">${q.options.map((o, k) => `<button type="button" data-opt="${k}" ${answered ? 'disabled' : ''} class="${answered && k === q.answer ? 'right' : answered && k === Z.picked ? 'wrong' : ''}">${esc(o)}${answered && k === q.answer ? '<span>✓</span>' : answered && k === Z.picked ? '<span>✗</span>' : ''}</button>`).join('')}</div>
+    ${answered ? `<div class="answer${ok ? '' : ' no'}"><b>${ok ? 'That’s right.' : `Not quite: ${esc(q.options[q.answer][0].toLowerCase() + q.options[q.answer].slice(1))}.`}</b><p>${esc(q.why)}</p></div>` : ''}`;
+  $('learnNav').innerHTML = `<button type="button" id="pracStop">Lessons</button><button type="button" class="primary" id="pracNext" ${answered ? '' : 'disabled'}>${Z.i === total - 1 ? 'See your score' : 'Next question'}</button>`;
+}
+
+$('learnSec').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'learnPrev' && st.step > 1) goStep(st.step - 1);
-  else if (b.id === 'learnNext') { if (st.step < LS.length) goStep(st.step + 1); else location.hash = 'mychart'; }
+  const Z = st.quiz;
+  if (b.id === 'learnPrev') turn(-1);
+  else if (b.id === 'learnNext') turn(1);
+  else if (b.id === 'learnPlay') { $('play').click(); syncClock(); }
   else if (b.dataset.step) goStep(+b.dataset.step);
-  else if (b.id === 'learnGo') document.getElementById(LS[st.step - 1].target).scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  else if ('practice' in b.dataset) { if (isPractice()) { openPractice(); settle(); } else location.hash = 'learn-practice'; }
+  else if (b.dataset.own) {
+    if (b.dataset.own === '1' && !currentChart()) { location.hash = 'mychart'; $('formMsg').textContent = 'Save your chart here, then come back to Learn to take the lessons on it.'; $('bName').focus(); return; }
+    store.learn.own = b.dataset.own === '1'; persist(); st.nextBeat = st.beat; setMode('learn');
+    document.querySelector(`#learnTop [data-own="${b.dataset.own}"]`).focus({ preventScroll: true });
+  }
+  else if (b.dataset.opt) { Z.picked = +b.dataset.opt; if (Z.picked !== Z.qs[Z.i].answer) Z.missed.push(Z.qs[Z.i]); renderPractice(); $('pracNext').focus({ preventScroll: true }); document.querySelector('#learnText .answer').scrollIntoView({ block: 'nearest' }); }
+  else if (b.id === 'pracNext') {
+    Z.i++; Z.picked = null; if (Z.i === Z.qs.length && !isDone('practice')) { store.learn.done.push('practice'); persist(); }
+    renderPractice(); settle('pracAgain');
+  }
+  else if (b.id === 'pracAgain') { openPractice(); settle(); }
+  else if (b.id === 'pracStop') goStep(store.learn.step || 1);
+  else if (b.id === 'learnMine') location.hash = 'mychart';
   else if (b.classList.contains('term')) openGloss(b.dataset.term);
 });
+$('learnSec').addEventListener('input', e => { if (e.target.id === 'learnAge') setAge(+e.target.value + .5); });
 $('learnBox').addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  if (e.key === 'ArrowRight' && st.step < LS.length) { e.preventDefault(); goStep(st.step + 1); }
-  if (e.key === 'ArrowLeft' && st.step > 1) { e.preventDefault(); goStep(st.step - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); turn(1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); turn(-1); }
 });
-addEventListener('hashchange', () => { if (st.mode === 'learn') { const n = stepFromHash(); if (n && n !== st.step) { openStep(n); const f = $('learnNext'); if (f) f.focus(); } } });
+addEventListener('hashchange', () => {
+  if (st.mode !== 'learn') return;
+  if (isPractice()) { if (!st.quiz) { openPractice(); settle(); } return; }
+  const n = stepFromHash(); if (n && n !== st.step) { openStep(n); settle(); }
+});
 
 /* ---------- glossary ---------- */
 $('glossList').innerHTML = LEARN.GLOSSARY.slice().sort((a, b) => a.term.localeCompare(b.term)).map(g => `<div data-entry="${g.key}"><dt>${esc(g.term)}<span lang="sa">${g.devanagari}</span></dt><dd>${esc(g.plain)}</dd></div>`).join('');
@@ -760,7 +875,7 @@ $('gloss').addEventListener('click', e => { if (e.target === $('gloss')) $('glos
 load();
 st.opt = store.opt; fillOpt();
 st.editing = store.current; fillForm(currentChart()); renderCharts();
-const startMode = modeFromHash() || (store.charts.length ? 'mychart' : 'learn');
+const startMode = modeFromHash() || (SECTIONS.includes(location.hash.slice(1)) ? 'mychart' : null) || (store.charts.length ? 'mychart' : 'learn');
 setView(store.view === 'detailed' ? 'detailed' : 'simple');
 setMode(startMode); showHashSection();
 spin();

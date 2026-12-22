@@ -1,7 +1,8 @@
-/* Learn mode: eight steps over the reel's sample chart, and a glossary. Fixed copy; no chart data here.
-   setup(x) and task.done(x) receive x = { st, ev, act }: st is the explorer state, ev the actions the learner has
-   taken since the step opened ({ type, ... }), act the explorer controls (select, asp, dasha, age, cell). */
+/* Learn mode: eight steps in short parts, told on the sample chart or the learner's own, a glossary and practice questions.
+   task.done(x, f) receives x = { st, ev, act }: st is the explorer state, ev the actions the learner has taken since the
+   step opened ({ type, ... }), act the explorer controls; f is facts() about the chart being read. */
 (function (root) {
+  const J = typeof module !== 'undefined' ? { ...require('./engine.js'), vim: require('./vimshottari.js') } : root.Jy;
   const t = (k, w) => `<button type="button" class="term" data-term="${k}">${w}</button>`;
 
   const GLOSSARY = [
@@ -34,65 +35,189 @@
     { key: 'virupa', term: 'Virupa', devanagari: 'विरूप', plain: 'One sixtieth of a rupa, the small unit the parts of strength are counted in.' },
   ];
 
+  /* What the lessons need to know about a chart, so the same eight steps can be told on anyone's. */
+  const THEME = ['', 'self and body', 'wealth and speech', 'courage and effort', 'home and mother', 'children and learning', 'obstacles and service', 'partnership', 'upheavals and hidden matters', 'fortune and teachers', 'career', 'gains and friends', 'loss and release'];
+  const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const nm = k => (k === 'su' || k === 'mo' ? 'the ' : '') + J.PL[k].en, Nm = k => nm(k)[0].toUpperCase() + nm(k).slice(1);
+  const hs = a => `house${a.length > 1 ? 's' : ''} ${list(a)}`;
+  function facts({ c, sd, meter, deliv, opt }, { sample, jd }) {
+    const housesOf = k => sd.refs.map(r => J.house(r.sign, c.P[k].sign)), who = sample ? 'the sample chart' : 'your chart';
+    const distinct = k => new Set(housesOf(k)).size, order = ['sa', 'ju', 'ma', 've', 'me', 'ra', 'ke'];
+    const focus = order.slice().sort((a, b) => distinct(b) - distinct(a) || order.indexOf(a) - order.indexOf(b))[0]; // the planet whose three houses differ most, Saturn first
+    const strength = m => Math.max(m.support, m.pressure), top = Math.max(...meter.map(strength));
+    const bright = meter.filter(m => strength(m) === top).map(m => m.h), note = deliv.find(d => d.note);
+    const age = (jd - c.jd) / 365.2425, now = age >= 0 ? J.vim.at(J.vim.periods(c, { levels: 2 }), jd) : null;
+    return { who, Who: who[0].toUpperCase() + who.slice(1), lagna: sd.refs[0].sign, moon: sd.refs[1].sign, sun: sd.refs[2].sign, S: s => J.SIGNS[s],
+      focus, focusSign: c.P[focus].sign, focusHouses: housesOf(focus),
+      juSign: c.P.ju.sign, juAsp: J.aspectsOf('ju', c.P.ju, opt).map(a => a.sign), top, bright,
+      gold: meter.filter(m => m.support === 3).map(m => m.h), pink: meter.filter(m => m.pressure === 3).map(m => m.h),
+      noteHouse: note ? note.h : null, noteText: note ? note.note : null, yh: age >= 0 ? Math.floor(age) % 12 + 1 : null, yearNo: Math.floor(age) + 1, now };
+  }
+
+  /* Eight steps, each told in short parts with the wheel in view. A part names its picture ('rings' or 'theme'), sets it
+     with set(x, f), says one idea in text(f) and may keep the detail in more(f). task.at is the part that asks the learner to act. */
+  const rings = (n, o = {}) => x => { x.act.rings(n); x.act.select(o.t || 'sign', o.id != null ? o.id : 0); x.act.asp(!!o.asp); x.act.dasha(!!o.dasha); };
+  const theme = h => (x, f) => { x.act.dasha(false); x.act.house(h ? h(f) : null); };
   const LESSONS = [
     {
       id: 'learn-1', title: 'Twelve signs that never move',
-      body: `<p>The ${t('sudarshana', 'Sudarshana Chakra')} starts from the zodiac itself: twelve signs, each a ${t('rashi', 'rashi')} of 30°, around the outside of the wheel. They run counter-clockwise from Mesh at the left. The signs are measured against the stars, using an ${t('ayanamsa', 'ayanamsa')} correction, and they stay put: only the counting of houses changes from ring to ring.</p>`,
-      setup: x => { x.act.select('sign', 0); x.act.asp(false); x.act.dasha(false); },
-      task: { prompt: 'Tap any sign in the outer band of the wheel and read what the panel says about it.', done: x => x.ev.some(e => e.type === 'sign') },
-      target: 'wheel-sec',
+      beats: [
+        { pic: 'rings', set: rings(0),
+          text: f => `<p>The ${t('sudarshana', 'Sudarshana Chakra')} is a map of the sky at the moment of a birth. Around its edge are twelve signs. Each is a ${t('rashi', 'rashi')}, one twelfth of the circle.</p>`,
+          more: f => `<p>The signs run counter-clockwise from Mesh at the left. They are measured against the stars, using a correction called the ${t('ayanamsa', 'ayanamsa')}.</p>` },
+        { pic: 'rings', set: rings(0),
+          text: f => `<p>The signs sit in the same place for everyone. What differs is where the planets were, shown as the small circles outside the edge, and where the counting begins.</p><p>These are the planets of ${f.who}.</p>` },
+      ],
+      task: { at: 1, prompt: f => 'Tap any sign in the outer band and read what it holds.', done: (x, f) => x.ev.some(e => e.type === 'sign') },
     },
     {
       id: 'learn-2', title: 'Three rings, three starting points',
-      body: `<p>Inside the signs are three rings of houses. A ${t('bhava', 'bhava')}, or house, is an area of life, counted from a starting sign. The innermost ring counts from the ${t('lagna', 'Lagna')}, the middle from ${t('chandra', 'Chandra')} and the outer from ${t('surya', 'Surya')}. Each ring circles its own 1st house.</p><p class="small mute">In the sample chart the Lagna is Mesh, the Moon is in Kumbh and the Sun in Dhanu, so the three 1sts fall in three different signs.</p>`,
-      setup: x => { x.act.select('sign', 0); x.act.asp(false); x.act.dasha(false); },
-      task: { prompt: 'Find the circled 1 in each ring and tap it: inner, middle and outer.', done: x => [0, 1, 2].every(ri => x.ev.some(e => e.type === 'ring' && e.ri === ri && e.sign === x.st.sd.refs[ri].sign)) },
-      target: 'wheel-sec',
+      beats: [
+        { pic: 'rings', set: rings(1),
+          text: f => `<p>Counting gives each sign a ${t('bhava', 'bhava')}, or house: an area of life such as home or career.</p><p>The first ring counts from the ${t('lagna', 'Lagna')}, the sign rising in the east at birth. In ${f.who} that is ${f.S(f.lagna)}, so ${f.S(f.lagna)} is house 1.</p>`,
+          more: f => `<p>The Lagna changes about every two hours, which is why the birth time matters so much for this ring.</p>` },
+        { pic: 'rings', set: rings(2),
+          text: f => `<p>The second ring counts again, from ${t('chandra', 'Chandra')}, the Moon. In ${f.who} the Moon is in ${f.S(f.moon)}, so there ${f.S(f.moon)} is house 1.</p>`,
+          more: f => '<p>The classical text links this ring with the mind: how life feels from the inside.</p>' },
+        { pic: 'rings', set: rings(3),
+          text: f => `<p>The outer ring counts from ${t('surya', 'Surya')}, the Sun, in ${f.S(f.sun)}.</p><p>${new Set([f.lagna, f.moon, f.sun]).size === 1 ? `In ${f.who} all three start in the same sign, so the rings agree everywhere.` : new Set([f.lagna, f.moon, f.sun]).size === 2 ? `In ${f.who} two of the rings start in the same sign, so those two always agree.` : `One sky, counted three ways: the circled 1s fall in three different signs.`}</p>`,
+          more: f => '<p>The Sun’s ring is linked with the soul and vitality. Parashara reads all three together, giving none of them the last word.</p>' },
+      ],
+      task: { at: 2, prompt: f => 'Tap the circled 1 in each ring: inner, middle and outer.', done: (x, f) => [0, 1, 2].every(ri => x.ev.some(e => e.type === 'ring' && e.ri === ri && e.sign === x.st.sd.refs[ri].sign)) },
     },
     {
       id: 'learn-3', title: 'One planet, three houses',
-      body: `<p>A ${t('graha', 'graha')}, or planet, sits in one sign, but it lands in a different house in each ring. That is the reel’s “same house, different result”. The nine grahas include two shadow points, ${t('rahu', 'Rahu')} and ${t('ketu', 'Ketu')}, where the Moon’s path crosses the Sun’s.</p><p>Saturn in the sample chart is in Kanya: the 6th from the Lagna, the 8th from the Moon and the 10th from the Sun. Service, crisis and career: one planet, three stories.</p>`,
-      setup: x => { x.act.select('planet', 'su'); x.act.asp(false); x.act.dasha(false); },
-      task: { prompt: 'Tap Saturn on the wheel and read its three houses.', done: x => x.ev.some(e => e.type === 'planet' && e.id === 'sa') },
-      target: 'wheel-sec',
+      beats: [
+        { pic: 'rings', set: rings(3),
+          text: f => `<p>A ${t('graha', 'graha')}, or planet, stands in one sign. But that sign has a different number in each ring, so one planet can speak about three areas of life.</p>`,
+          more: f => `<p>There are nine grahas. Two are not bodies but points where the Moon’s path crosses the Sun’s: ${t('rahu', 'Rahu')} and ${t('ketu', 'Ketu')}.</p>` },
+        { pic: 'rings', set: (x, f) => rings(3, { t: 'planet', id: f.focus })(x),
+          text: f => { const [a, b, c] = f.focusHouses; return `<p>${Nm(f.focus)} in ${f.who} is in ${f.S(f.focusSign)}. Follow the coloured slices outward from the centre:</p><p>house ${a} from the Lagna (${THEME[a]}), house ${b} from the Moon (${THEME[b]}) and house ${c} from the Sun (${THEME[c]}).</p>`; },
+          more: f => `<p>${new Set(f.focusHouses).size === 1 ? 'Here all three counts give the same house, so the planet’s message is undivided.' : 'This is why two people with a planet in the same sign can live it differently: the houses it falls in depend on where their own counts begin.'}</p>` },
+        { pic: 'rings', set: rings(3),
+          text: f => '<p>Your turn. The planets are the small circles at the edge, with two-letter names: Su is the Sun, Mo the Moon, Ma Mars and so on.</p>' },
+      ],
+      task: { at: 2, prompt: f => 'Tap any planet and read its three houses in the centre of the wheel.', done: (x, f) => x.ev.some(e => e.type === 'planet') },
     },
     {
-      id: 'learn-4', title: 'Aspects reach across the rings',
-      body: `<p>A planet also casts ${t('drishti', 'drishti')}, or aspect, on other signs: every planet the 7th from itself, Mars also the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th. Because the signs are shared, one aspect touches a house in all three rings at once.</p><p>Some houses matter more: the ${t('kendra', 'kendra')} houses (1, 4, 7, 10) and the ${t('trikona', 'trikona')} houses (1, 5, 9) are strong and fortunate; the ${t('dusthana', 'dusthana')} houses (6, 8, 12) are difficult; and in the ${t('upachaya', 'upachaya')} houses (3, 6, 10, 11) malefics do well.</p>`,
-      setup: x => { x.act.select('planet', 'su'); x.act.asp(false); x.act.dasha(false); },
-      task: { prompt: 'Turn on Aspects below the wheel, then tap Jupiter.', done: x => x.st.asp && x.ev.some(e => e.type === 'planet' && e.id === 'ju') },
-      target: 'wheel-sec',
+      id: 'learn-4', title: 'Planets look across the wheel',
+      beats: [
+        { pic: 'rings', set: rings(3, { t: 'planet', id: 'su', asp: true }),
+          text: f => `<p>A planet affects more than the sign it stands in. It also “looks at” other signs. This is ${t('drishti', 'drishti')}, or aspect.</p><p>Every planet looks at the sign opposite, the 7th from itself. Here the line shows the Sun’s look.</p>` },
+        { pic: 'rings', set: rings(3, { t: 'planet', id: 'ju', asp: true }),
+          text: f => `<p>Three planets see further. Jupiter also looks at the 5th and 9th signs from itself. In ${f.who} it stands in ${f.S(f.juSign)} and looks at ${list(f.juAsp.map(f.S))}.</p>`,
+          more: f => '<p>Mars also looks at the 4th and 8th signs from itself, and Saturn at the 3rd and 10th. Many texts give Rahu and Ketu the same looks as Jupiter. Because the signs are shared, one look touches a house in all three rings at once.</p>' },
+      ],
+      task: { at: 1, prompt: f => 'Tap Mars (Ma) or Saturn (Sa) and see where their lines go.', done: (x, f) => x.ev.some(e => e.type === 'planet' && (e.id === 'ma' || e.id === 'sa')) },
     },
     {
-      id: 'learn-5', title: 'Where the frames agree',
-      body: `<p>Each house gets a score from each frame: benefics in it or aspecting it raise it, malefics lower it, and its lord counts too, helped by ${t('uchcha', 'uchcha')} (exaltation) or ${t('moolatrikona', 'moolatrikona')} and hurt by ${t('neecha', 'neecha')} (debilitation). The weights are this page’s own way of putting Parashara’s rules into numbers.</p><p>The meter counts how many of the three frames agree: 1 of 3 is background, 2 of 3 is stronger, 3 of 3 is the strongest agreement. It measures agreement between frames, not the chance of an event.</p>`,
-      setup: x => { x.act.select('planet', 'sa'); x.act.dasha(false); },
-      task: { prompt: 'In the score table below, under “Connected across 3 rings”, tap a cell in a house marked “strongest agreement”.', done: x => x.ev.some(e => e.type === 'cell' && x.st.meter[e.h - 1].label.includes('strongest agreement')) },
-      target: 'convergence',
+      id: 'learn-5', title: 'Where the three counts agree',
+      beats: [
+        { pic: 'theme', set: theme(),
+          text: f => '<p>Now fold the three rings into one picture. Each slice is a house, an area of life. Gold means support, pink means pressure.</p><p>The three small marks show what each count says: Lagna, Moon, Sun.</p>' },
+        { pic: 'theme', set: theme(f => f.bright[0]),
+          text: f => `<p>What makes a house gold or pink? Helping planets in it or looking at it add points, pressing planets take them away. Its ruling planet, the lord, counts too.</p><p>These are the causes for house ${f.bright[0]} in ${f.who}.</p>`,
+          more: f => `<p>A lord does well in the ${t('kendra', 'kendra')} houses (1, 4, 7, 10) and ${t('trikona', 'trikona')} houses (1, 5, 9), and poorly in the ${t('dusthana', 'dusthana')} houses (6, 8, 12). It gains from ${t('uchcha', 'uchcha')} (its strongest sign) or ${t('moolatrikona', 'moolatrikona')}, and loses in ${t('neecha', 'neecha')} (its weakest). Pressing planets do well in houses 3, 6 and 11, part of the ${t('upachaya', 'upachaya')} group. The size of the points is this page’s own way of putting Parashara’s rules into numbers.</p>` },
+        { pic: 'theme', set: theme(),
+          text: f => `<p>The more counts agree, the stronger the colour. One of three is background. Two of three is a real tendency. Three of three is as clear as this method gets.</p><p>It measures agreement, not the chance of something happening.</p>` },
+      ],
+      task: { at: 2, prompt: f => f.top === 3 ? 'Tap a slice where all three marks agree: + + + or − − −.' : 'Tap one of the strongest-coloured slices.', done: (x, f) => x.ev.some(e => e.type === 'house' && f.bright.includes(e.h)) },
     },
     {
-      id: 'learn-6', title: 'The 12-year cycle, beside the planetary periods',
-      body: `<p>Sudarshana timing gives each house one year in turn, starting from the 1st at birth: year 1 is house 1, year 6 is house 6, and the cycle repeats every 12 years. That year’s house is read as the 1st of all three charts. This is a ${t('dasha', 'dasha')}, a period ruled by a house.</p><p>It runs alongside ${t('vimshottari', 'Vimshottari')}, the planetary periods: a ${t('mahadasha', 'mahadasha')} of one planet, split into ${t('antardasha', 'antardasha')} sub-periods, started from the Moon’s ${t('nakshatra', 'nakshatra')} at birth. When the year’s house is one the frames agree on, the theme wakes up; when the running period lord also touches that house, geometry and timing point the same way.</p>`,
-      setup: x => { x.act.dasha(true); x.act.age(0.5); },
-      task: { prompt: 'In the timing section, press Play the years or drag the slider until year 6 (house 6).', done: x => x.st.dashaOn && Math.floor(x.st.age) + 1 >= 6 },
-      target: 'timing',
+      id: 'learn-6', title: 'Every house has its year',
+      beats: [
+        { pic: 'rings', slider: true, set: x => { rings(3, { dasha: true })(x); x.act.age(0.5); },
+          text: f => `<p>Now timing. Each house gets one year in turn. From birth to the first birthday is house 1, the next year house 2, and after twelve years it starts again.</p><p>A stretch of time ruled like this is a ${t('dasha', 'dasha')}. The coloured slices show the year’s house in each ring.</p>` },
+        { pic: 'rings', slider: true, set: x => { rings(3, { dasha: true })(x); x.act.age(0.5); },
+          text: f => `<p>In its own year a house takes the lead, and its theme wakes up. If the three counts agree about it, the year says more.</p>${f.yh ? `<p>In ${f.who}, year ${f.yearNo} is running now: house ${f.yh}, ${THEME[f.yh]}.</p>` : ''}` },
+        { pic: 'rings', slider: true, set: (x, f) => { rings(3, { dasha: true })(x); x.act.age(Math.max(0.5, Math.min(107, f.yearNo - .5))); },
+          text: f => `<p>A second clock runs beside it: ${t('vimshottari', 'Vimshottari')}, where planets take turns instead of houses.</p>${f.now ? `<p>In ${f.who} it is ${nm(f.now.maha)}’s period now, and within it ${f.now.maha === f.now.antar ? 'its own' : nm(f.now.antar) + '’s'} sub-period. When both clocks point to the same house, its theme is more to the fore.</p>` : ''}`,
+          more: f => `<p>A long period is a ${t('mahadasha', 'mahadasha')}, from 6 to 20 years; the sub-periods inside it are ${t('antardasha', 'antardashas')}. The order starts from the Moon’s ${t('nakshatra', 'nakshatra')}, its star group at birth. The Timing section of My chart shows both clocks with dates.</p>` },
+      ],
+      task: { at: 1, prompt: f => 'Press Play, or drag the slider, until year 6 (house 6).', done: (x, f) => x.st.dashaOn && Math.floor(x.st.age) + 1 >= 6 },
     },
     {
-      id: 'learn-7', title: 'Strength beside agreement',
-      body: `<p>Agreement says a theme is promised; strength says whether the planets carrying it can deliver. ${t('shadbala', 'Shadbala')} adds six parts of a planet’s strength and ${t('bhavabala', 'Bhavabala')} the strength of each house, in ${t('virupa', 'virupas')}, 60 to one ${t('rupa', 'rupa')}, against classical minimums.</p><p>Strength never changes the frame scores. Where they pull apart, the table says so: “strong agreement, weak delivery” or the reverse. In the sample chart house 6 has all three frames in support but its Bhavabala is just under the minimum.</p>`,
-      setup: x => { x.act.dasha(false); },
-      task: { prompt: 'In the table, tap a cell in a house with a delivery note.', done: x => x.ev.some(e => e.type === 'cell' && x.st.deliv[e.h - 1].note) },
-      target: 'convergence',
+      id: 'learn-7', title: 'Promise and strength',
+      beats: [
+        { pic: 'theme', set: theme(),
+          text: f => '<p>Agreement says what a chart promises. Strength says how well it can deliver. A helpful planet that is weak is like a kind friend with little time.</p>',
+          more: f => `<p>${t('shadbala', 'Shadbala')} adds up six parts of a planet’s strength and ${t('bhavabala', 'Bhavabala')} the strength of a house. They are counted in ${t('virupa', 'virupas')}, 60 to one ${t('rupa', 'rupa')}, and compared with classical minimums. Strength never changes the gold or pink; it is a second opinion beside it.</p>` },
+        { pic: 'theme', set: theme(),
+          text: f => f.noteHouse ? `<p>Where promise and strength pull apart, the page tells you. In ${f.who}, house ${f.noteHouse} reads “${f.noteText}”: ${f.noteText.startsWith('strong') ? 'the counts favour it, but the strength behind it is low, so it may show less fully' : 'the counts say little, but the house is strong, so it can do more than its colour suggests'}.</p>`
+            : `<p>Where promise and strength pull apart, a note says so. ${f.Who} has no such house: its strengths sit where its agreement is, so the colours can be read as they are.</p>` },
+      ],
+      task: { at: 1, prompt: f => f.noteHouse ? `Tap house ${f.noteHouse} and find the note about delivery.` : 'Tap any slice and read what the three counts say about it.', done: (x, f) => x.ev.some(e => e.type === 'house' && (!f.noteHouse || e.h === f.noteHouse)) },
     },
     {
       id: 'learn-8', title: 'Reading the chart as a whole',
-      body: `<p>The wheel “at a glance” gathers everything so far. Each slice is one house. Bright gold means all three starting points support it, bright pink that all three put pressure on it, and softer colours that two of three agree.</p><p>Read it in this order. First the brightest slices: they are the chart’s clearest themes, for good or for care. Then the softer ones: real tendencies, but gentler. Then any note about delivery, which says where strength backs a theme up or holds it back. Last, timing: the slice with the white edge is this year’s house, and a strongly marked house says the most in its own year.</p><p>Tap a slice to see its causes as lines from the planets. The panel gives the same causes in words, and “why?” opens the rule behind each one.</p><p class="small mute">That is the whole method. Switch to My chart to see your own. The Method section at the foot of the page says how every figure is worked out.</p>`,
-      setup: x => { x.act.select('planet', 'sa'); x.act.dasha(false); },
-      task: { prompt: 'Tap a bright gold slice, then open “why?” beside one of its reasons.', done: x => x.ev.some(e => e.type === 'why' && x.st.meter[e.h - 1].support === 3) },
-      target: 'themes',
+      beats: [
+        { pic: 'theme', set: theme(),
+          text: f => `<p>To sum up a chart, start with the brightest slices. They are its clearest themes.</p><p>${f.gold.length || f.pink.length ? `In ${f.who}: ${[f.gold.length ? `support in ${hs(f.gold)}` : '', f.pink.length ? `pressure in ${hs(f.pink)}` : ''].filter(Boolean).join(', and ')}.` : `In ${f.who} no house has all three counts on one side, so its themes are gentler.`}</p>` },
+        { pic: 'theme', set: theme(),
+          text: f => `<p>Then the softer slices: real tendencies, but milder. Then any note about delivery. Last, timing: the slice with the white edge is this year’s house, and a strongly coloured house says the most in its own year.</p>`,
+          more: f => '<p>Pink is not a verdict. It marks where the classical method advises more care, just as gold marks where things come more easily.</p>' },
+        { pic: 'theme', brief: true, set: theme(),
+          text: f => '<p>The page writes this summary for you. Every colour has its reasons in words: tap a slice, then “why?” beside a reason to see the rule behind it.</p>' },
+      ],
+      task: { at: 2, prompt: f => 'Tap one of the strongest slices, then open “why?” beside one of its reasons.', done: (x, f) => x.ev.some(e => e.type === 'why' && f.bright.includes(e.h)) },
     },
   ];
 
-  const api = { LESSONS, GLOSSARY };
+  /* Practice: short rounds of questions drawn from a chart, each answered by the engine and explained in words.
+     round(x, rnd) takes the explorer state { c, sd, meter, deliv, opt } and a random source, so a seed repeats a round. */
+  const R = typeof module !== 'undefined' ? require('./readings.js') : root.Jy.read;
+  const AREAS = ['', 'self, body, vitality', 'wealth, family, speech', 'courage, siblings, effort', 'home, mother, comfort', 'children, intellect, merit',
+    'enemies, illness, service, debt', 'partner, marriage, trade', 'longevity, crises, hidden matters', 'fortune, dharma, father, teachers', 'career, action, status', 'gains, income, networks', 'loss, expense, release, foreign lands'];
+  const FROM = ['the Lagna', 'the Moon', 'the Sun'], RING = ['inner', 'middle', 'outer'];
+  const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+
+  function random(seed) { // mulberry32
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  const pick = (a, rnd) => a[Math.floor(rnd() * a.length)];
+  function houseOptions(h, rnd) { // the right house and three others, in counting order
+    const set = new Set([h]); while (set.size < 4) set.add(1 + Math.floor(rnd() * 12));
+    const all = [...set].sort((a, b) => a - b);
+    return { options: all.map(x => 'House ' + x), answer: all.indexOf(h) };
+  }
+
+  const KINDS = {
+    ring(x, rnd) {
+      const ri = Math.floor(rnd() * 3), planet = pick(J.ORDER.filter(k => !(ri === 1 && k === 'mo') && !(ri === 2 && k === 'su')), rnd);
+      const ref = x.sd.refs[ri].sign, s = x.c.P[planet].sign, h = J.house(ref, s);
+      return { kind: 'ring', step: 3, show: { pic: 'rings', planet, ri }, ...houseOptions(h, rnd),
+        prompt: `Find ${nm(planet)} (${J.PL[planet].ab}) on the wheel. Counted from ${FROM[ri]}, the ${RING[ri]} ring, which house is it in?`,
+        why: `${Nm(planet)} stands in ${J.SIGNS[s]}. The ${RING[ri]} ring starts ${h === 1 ? 'in that same sign, so it is house 1' : `at ${J.SIGNS[ref]}, so counting ${J.SIGNS[ref]} as 1, ${J.SIGNS[s]} is house ${h}`}: ${AREAS[h]}.` };
+    },
+    reason(x, rnd) {
+      const all = [];
+      R.meter(x.sd).forEach(({ h }) => R.story(x.sd, x.deliv, h, AREAS).frames.forEach((f, ri) => f.reasons.forEach((r, i) => all.push({ h, ri, r, ben: x.sd.houses[h - 1].per[ri].items[i].ben }))));
+      const q = pick(all.filter(a => a.r.type !== 'aspects'), rnd), { h, ri, r } = q;
+      return { kind: 'reason', step: 5, show: { pic: 'theme', house: h, ri, planet: r.k, type: r.type }, options: ['It supports the house', 'It presses on the house'], answer: r.v > 0 ? 0 : 1,
+        prompt: `House ${h} (${AREAS[h]}), counted from ${FROM[ri]}. ${r.type === 'occupies' ? `${Nm(r.k)}, a ${q.ben ? 'helping' : 'pressing'} planet, sits here` : r.title}. What does that do?`, why: r.detail };
+    },
+    agree(x, rnd) {
+      const h = 1 + Math.floor(rnd() * 12), s = R.story(x.sd, x.deliv, h, AREAS), v = s.frames.map(f => sg(f.score));
+      return { kind: 'agree', step: 5, show: { pic: 'theme', house: h }, options: ['They lean to support', 'They lean to pressure', 'They do not agree'], answer: s.side === 'support' ? 0 : s.side ? 1 : 2,
+        prompt: `House ${h} (${AREAS[h]}) scores ${v[0]} from the Lagna, ${v[1]} from the Moon and ${v[2]} from the Sun. How do the three counts read it?`,
+        why: `${s.headline} ${s.side ? s.meaning : 'It takes at least two of the three on one side to make a tendency.'}` };
+    },
+    year(x, rnd) {
+      const age = 13 + Math.floor(rnd() * 60), n = age + 1, h = age % 12 + 1, full = (n - h) / 12;
+      return { kind: 'year', step: 6, show: { pic: 'rings', age }, ...houseOptions(h, rnd),
+        prompt: `The first year of life belongs to house 1, the second to house 2, and after twelve it starts again. Which house runs at age ${age}?`,
+        why: `At age ${age}, year ${n} of life is running. Take away ${full} full round${full > 1 ? 's' : ''} of twelve (${full * 12} years) and ${h} ${h > 1 ? 'are' : 'is'} left, so it is house ${h}’s year.` };
+    },
+  };
+  const ORDER = ['ring', 'reason', 'agree', 'ring', 'year', 'reason'];
+  function round(x, rnd) {
+    const out = [];
+    for (const k of ORDER) { let q; do q = KINDS[k](x, rnd); while (out.some(o => o.prompt === q.prompt)); out.push(q); }
+    return out;
+  }
+
+
+  const api = { LESSONS, GLOSSARY, facts, practice: { round, random } };
   if (typeof module !== 'undefined') module.exports = api; else root.LEARN = api;
 })(this);

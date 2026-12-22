@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.4.0 — 2026-12-22
+
+- **Lessons, one idea at a time.** The eight steps are now told in short parts beside a wheel that stays in view, on a
+  phone too. The rings appear one by one, and “Tell me more” keeps the detail a tap away.
+- **Learn on your own chart.** With a chart saved, switch the lessons to it and the wording follows your placements.
+- **Practice.** Rounds of six questions on reading the wheel, each explained, with a pointer to the step to look at again.
+- The wheel names the chosen planet in English as well as Sanskrit.
+
 ## 2.3.0 — 2026-12-22
 
 - **Chart at a glance:** a new wheel shows the twelve houses as areas of life, coloured by how far the three frames
