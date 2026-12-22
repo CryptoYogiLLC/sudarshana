@@ -82,6 +82,7 @@ async function pickPlace(page, q) {
     await page.goto(base + 'index.html#mychart');
     await page.evaluate(() => localStorage.clear()); await page.reload();
     ok(await page.isVisible('#data'), 'My chart mode shows the birth form');
+    ok(/The sample chart in brief/.test(await page.textContent('#brief')) && /This is the sample chart/.test(await page.textContent('#themesLead')), 'before a chart is saved, the glance says it is the sample');
     await page.fill('#bDate', '2009-12-22'); await page.fill('#bTime', '14:00');
     const first = await pickPlace(page, 'delhi');
     {
@@ -185,9 +186,32 @@ async function pickPlace(page, q) {
       ok(/Clearest strengths: houses 6 .* and 11 /.test(await page.textContent('#brief')), 'brief names houses 6 and 11: ' + (await page.textContent('#brief')).trim().slice(0, 120));
       await page.goto(base + 'index.html#learn-8'); await page.waitForTimeout(200);
       await page.click('#brief [data-bh="11"] >> nth=0'); await page.waitForTimeout(100);
-      ok(/House 11 from/.test(await page.textContent('#convWhy')), 'a house number in the brief opens that house in the table');
-      ok(await page.evaluate(() => document.activeElement.matches('#conv .cell[data-h="11"]')), 'focus moves to the house 11 cell');
-      ok(/done/i.test(await page.textContent('#learnTask')), 'tapping a house in the brief completes step 8');
+      ok(/House 11: Gains/.test(await page.textContent('#house')) && await page.isHidden('#brief'), 'a house number in the brief opens that house in words');
+      ok(await page.evaluate(() => document.activeElement.id === 'houseH'), 'focus moves to the house heading');
+      ok(/House 11 from/.test(await page.textContent('#convWhy')), 'the score table follows the chosen house');
+      const kinds = await page.evaluate(() => ({ lines: [...new Set([...document.querySelectorAll('#theme .cause')].map(x => x.dataset.why))].sort().join(), words: [...new Set([...document.querySelectorAll('#house .reasons details')].map(x => x.dataset.k))].sort().join() }));
+      ok(kinds.lines && kinds.lines === kinds.words, 'every line on the wheel has its explanation in words: ' + kinds.lines);
+      ok(!/Done/.test(await page.textContent('#learnTask')), 'step 8 waits for a why');
+      await page.click('#house .reasons summary >> nth=0'); await page.waitForTimeout(100);
+      ok((await page.textContent('#house .reasons details[open] p')).length > 40 && await page.isVisible('#house .reasons details[open] p'), 'why? opens the rule behind a reason');
+      ok(/Done/.test(await page.textContent('#learnTask')), 'opening a why completes step 8');
+      await page.click('#house [data-count="0"]');
+      ok(/from Lagna/.test(await page.textContent('#theme')), 'the count switch redraws the wheel from Lagna');
+      await page.click('#houseBack');
+      ok(await page.isVisible('#brief') && await page.isHidden('#house'), 'back to the whole chart');
+      await page.focus('#theme [data-house="3"]'); await page.keyboard.press('Enter');
+      ok(/House 3: Courage/.test(await page.textContent('#house')) && await page.evaluate(() => document.activeElement.dataset.house === '3'), 'slices work from the keyboard and keep focus');
+      // simple and detailed views
+      ok(await page.isHidden('#strength') && await page.isHidden('#convergence') && await page.isVisible('#timing'), 'simple view hides the tables');
+      await page.goto(base + 'index.html#learn-5'); await page.waitForTimeout(150);
+      ok(await page.isVisible('#convergence'), 'a lesson that needs the table shows it in the simple view');
+      await page.click('#viewDetailed');
+      ok(await page.isVisible('#strength') && await page.isVisible('#frames'), 'detailed view shows everything');
+      await page.reload(); await page.waitForTimeout(200);
+      ok(await page.isVisible('#strength'), 'the view is remembered');
+      await page.click('#viewSimple');
+      await page.goto(base + 'index.html#strength'); await page.reload(); await page.waitForTimeout(200);
+      ok(await page.isVisible('#strength'), 'a link to a detailed section opens it');
       await page.goto(base + 'index.html#learn-3'); await page.waitForTimeout(200);
       ok(!/done/i.test(await page.textContent('#learnTask')), 'step 3 not done yet');
       await page.click('#wheel [data-planet=sa]');

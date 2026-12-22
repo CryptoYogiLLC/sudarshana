@@ -16,7 +16,7 @@ const FR = [ // drawn outer to inner; index into sd.refs
 ];
 const FRAME_BY_REF = [FR[2], FR[1], FR[0]]; // ref order: lagna, chandra, surya
 
-const st = { mode: 'learn', rec: null, editing: null, birth: null, opt: { moon: 'ashtami', nodes: '579' }, c: null, sd: null, sel: { t: 'planet', id: 'sa' }, asp: true, dashaOn: false, recount: false, age: 0, cell: { h: 6, ri: 0 }, playing: null };
+const st = { mode: 'learn', rec: null, editing: null, birth: null, opt: { moon: 'ashtami', nodes: '579' }, c: null, sd: null, sel: { t: 'planet', id: 'sa' }, asp: true, dashaOn: false, recount: false, age: 0, cell: { h: 6, ri: 0 }, house: null, houseRi: 0, playing: null };
 
 /* ---------- geometry ---------- */
 const th = lon => (165 + lon) * Math.PI / 180;
@@ -179,7 +179,7 @@ function renderDetail() {
 /* ---------- convergence table ---------- */
 function cellStyle(sc) {
   const a = Math.min(Math.abs(sc) / 5, 1) * .75 + .1;
-  return sc > 0 ? `background:rgba(246,215,122,${a.toFixed(2)});color:${a > .45 ? '#1d1600' : '#fff'}` : sc < 0 ? `background:rgba(255,111,145,${a.toFixed(2)});color:${a > .45 ? '#2a0010' : '#fff'}` : 'background:#ffffff0c';
+  return sc > 0 ? `background:rgba(246,215,122,${a.toFixed(2)});color:${a > .5 ? '#1d1600' : '#fff'}` : sc < 0 ? `background:rgba(255,111,145,${a.toFixed(2)});color:${a > .75 ? '#2a0010' : '#fff'}` : 'background:#ffffff0c';
 }
 function renderConv() {
   const H = st.sd.houses;
@@ -209,20 +209,119 @@ function renderConv() {
    ${st.deliv[h - 1].note ? `<p class="small deliv" style="margin:6px 0 0"><b>${esc(st.deliv[h - 1].note)}:</b> ${st.deliv[h - 1].why.map(esc).join('; ')}.</p>` : ''}`;
 }
 
+
+/* ---------- theme wheel: the twelve houses at a glance, and one house in words ---------- */
+const SHORT = ['', 'Self', 'Wealth', 'Courage', 'Home', 'Children', 'Service', 'Partner', 'Crises', 'Fortune', 'Career', 'Gains', 'Release'];
+const ICON = ['', // 24 x 24, drawn as strokes
+  'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4 21c0-4 3.5-6.5 8-6.5s8 2.5 8 6.5',
+  'M4 7c0-1.700 3.600-3 8-3s8 1.300 8 3-3.600 3-8 3-8-1.300-8-3ZM4 7v5c0 1.700 3.600 3 8 3s8-1.300 8-3V7M4 12v5c0 1.700 3.600 3 8 3s8-1.300 8-3v-5',
+  'M6 21V4M6 4.500c4-2 7 2 12 0v9c-5 2-8-2-12 0',
+  'M3.500 11.500 12 4l8.500 7.500M6 9.500V20h12V9.500M10 20v-5.500h4V20',
+  'M12 21v-9M12 13C12 8.500 9 6 4 6c0 5 3 7 8 7ZM12 11c0-4 3-6.500 8-6.500 0 5-3 6.500-8 6.500',
+  'M12 3 5 5.500V11c0 5 3 8 7 10 4-2 7-5 7-10V5.500L12 3ZM9 11.500l2.200 2.200L15.200 9.500',
+  'M9 7a5 5 0 1 0 0 10A5 5 0 0 0 9 7ZM15 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
+  'M6 3h12M6 21h12M7.500 3c0 5 3 6.500 4.500 9 1.500-2.500 4.500-4 4.500-9M7.500 21c0-5 3-6.500 4.500-9 1.500 2.500 4.500 4 4.500 9',
+  'M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1.100 5.900L12 16.800l-5.300 2.900 1.100-5.900L3.500 9.700l5.900-.8L12 3.500Z',
+  'M4 8h16v11H4zM9 8V5h6v3M4 13h16',
+  'M4 20h16M5 16l5-5 3.500 3.500L20 7M15 7h5v5',
+  'M10 4H5v16h5M10 12h10M16 8l4 4-4 4'];
+const icon = h => `<path d="${ICON[h]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
+const agreeOf = h => { const m = st.meter[h - 1], side = m.support > m.pressure ? 's' : m.pressure > m.support ? 'p' : '', n = side === 's' ? m.support : side ? m.pressure : 0; return n >= 2 ? side + n : 'n'; };
+const AGREE = { s3: ['#d2b86d', '#1d1600', 'support from all three'], s2: ['#6f654f', '#fff', 'support from two of three'], p3: ['#d96283', '#2a0010', 'pressure from all three'], p2: ['#763a5e', '#fff', 'pressure from two of three'], n: ['#1a2050', '#eef0ff', 'no agreement'] };
+function renderTheme() {
+  const sel = st.house, C = 295, yh = st.ageNow == null ? null : Math.floor(st.ageNow) % 12 + 1;
+  let s = '', lines = '', people = '';
+  for (let h = 1; h <= 12; h++) {
+    const dim = sel && sel !== h, a0 = AGREE[agreeOf(h)], a = dim ? [a0[0], '#d9def8', a0[2]] : a0, [x, y] = pt(C, h * 30 - 15), per = st.sd.houses[h - 1].per;
+    const marks = per.map((p, i) => `<text x="${f(x + (i - 1) * 30)}" y="${f(y + 53)}" text-anchor="middle" font-size="30" font-weight="600" fill="${a[1]}">${p.score > 0 ? '+' : p.score < 0 ? '−' : '·'}</text>`).join('');
+    s += `<g class="slice" data-house="${h}" tabindex="0" role="button" aria-pressed="${sel === h}" aria-label="House ${h}, ${HOUSES[h]}: ${a[2]}">
+      <path class="edge" d="${wedge(h - 1, 150, 420)}" fill="${a[0]}" stroke="#0a0e2b" stroke-width="5" ${dim ? 'fill-opacity=".32"' : ''}/>
+      <text x="${f(x - 24)}" y="${f(y - 27)}" text-anchor="middle" font-size="34" font-weight="600" fill="${a[1]}">${h}</text>
+      <g transform="translate(${f(x)} ${f(y - 62)}) scale(1.85)" style="color:${a[1]}">${icon(h)}</g>
+      <text x="${f(x)}" y="${f(y + 16)}" text-anchor="middle" font-size="31" font-weight="500" fill="${a[1]}">${SHORT[h]}</text>${marks}</g>`;
+  }
+  if (yh) { const [x1, y1] = pt(428, yh * 30 - 29), [x2, y2] = pt(428, yh * 30 - 1); s += `<path d="M${f(x1)} ${f(y1)}A428 428 0 0 0 ${f(x2)} ${f(y2)}" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>`; }
+  let mid = ['Tap a', 'house', ''];
+  if (sel) {
+    const ri = st.houseRi, F = FRAME_BY_REF[ri], ref = refSign(ri), per = st.sd.houses[sel - 1].per[ri], by = {};
+    for (const i of per.items) (by[i.k] = by[i.k] || []).push(i);
+    s += `<path d="${wedge(sel - 1, 150, 420)}" fill="none" stroke="#fff" stroke-width="7" pointer-events="none"/>`;
+    // the planets stand in the houses of the count being shown
+    const ps = J.ORDER.map(k => ({ k, lon: J.nrm(st.c.P[k].lon - ref * 30) })).sort((a, b) => a.lon - b.lon);
+    let prev = -99;
+    for (const p of ps) { p.at = Math.max(p.lon, prev + 6.5); prev = p.at; }
+    for (const p of ps) {
+      const its = by[p.k], [x, y] = pt(464, p.at), sum = its ? its.reduce((a, i) => a + i.v, 0) : 0, col = sum > 0 ? '#ffe08a' : sum < 0 ? '#ff8fa8' : '#dfe3ff';
+      if (its) {
+        const [a, b] = pt(440, p.at), lord = its.every(i => i.type.startsWith('lord')), here = J.house(ref, st.c.P[p.k].sign) === sel;
+        const [tx, ty] = pt(here ? 372 : 174, here ? p.at : sel * 30 - 15); // stop short of the slice's own label
+        const d = here ? `M${f(a)} ${f(b)}L${f(tx)} ${f(ty)}` : `M${f(a)} ${f(b)}Q${f((a + tx) * .22)} ${f((b + ty) * .22)} ${f(tx)} ${f(ty)}`;
+        lines += `<g class="cause" data-why="${p.k}"><path d="${d}" fill="none" stroke="#0a0e2b" stroke-width="12" stroke-opacity=".7"/><path ${lord ? 'stroke-dasharray="14 10"' : 'class="why-line" pathLength="1"'} d="${d}" fill="none" stroke="${col}" stroke-width="6" stroke-linecap="round"/><circle cx="${f(tx)}" cy="${f(ty)}" r="9" fill="${col}"/></g>`;
+        const [bx, by2] = pt(410, p.at), label = its.map(i => sg(i.v)).join(' '), w = 22 + label.length * 15;
+        people += `<g pointer-events="none"><rect x="${f(bx - w / 2)}" y="${f(by2 - 18)}" width="${w}" height="36" rx="18" fill="${col}" stroke="#0a0e2b" stroke-width="3"/><text x="${f(bx)}" y="${f(by2)}" text-anchor="middle" dominant-baseline="central" font-size="26" font-weight="600" fill="#14102a">${label}</text></g>`;
+      }
+      people += `<g pointer-events="none" ${its ? '' : 'opacity=".55"'}><circle cx="${f(x)}" cy="${f(y)}" r="24" fill="#1c2470" stroke="${col}" stroke-width="${its ? 5 : 2}"/><text x="${f(x)}" y="${f(y)}" text-anchor="middle" dominant-baseline="central" font-size="22" font-weight="600" fill="#fff">${J.PL[p.k].ab}</text></g>`;
+    }
+    mid = [`House ${sel}`, sg(per.score), `from ${F.name}`];
+  }
+  s += lines + `<circle r="148" fill="#080b26" stroke="#e9c46a55"/>` + people;
+  s += sel ? `<text y="-52" text-anchor="middle" font-size="36" fill="#eef0ff">${mid[0]}</text><text y="30" text-anchor="middle" font-size="78" fill="#eef0ff" style="font-family:Marcellus,serif">${mid[1]}</text><text y="80" text-anchor="middle" font-size="32" fill="#c4caee">${mid[2]}</text>`
+    : `<text y="-6" text-anchor="middle" font-size="42" fill="#eef0ff" style="font-family:Marcellus,serif">${mid[0]}</text><text y="42" text-anchor="middle" font-size="42" fill="#eef0ff" style="font-family:Marcellus,serif">${mid[1]}</text>`;
+  $('theme').innerHTML = s;
+}
+const ofSample = () => st.mode === 'learn' || !st.rec;
 function renderBrief() {
   const lines = J.read.briefText(J.read.brief(st.meter, st.deliv, st.ageNow), HOUSES);
-  const link = h => `<button type="button" class="hlink" data-bh="${h}" aria-label="Show house ${h} in the table">${h}</button>`;
-  $('brief').innerHTML = `<h3 id="briefH">${st.mode === 'learn' ? 'The sample chart in brief' : 'Your chart in brief'}</h3>
+  const link = h => `<button type="button" class="hlink" data-bh="${h}" aria-label="Show why for house ${h}">${h}</button>`;
+  $('themesTitle').textContent = ofSample() ? 'The sample chart at a glance' : `${st.rec.name === 'My chart' ? 'Your chart' : st.rec.name} at a glance`;
+  $('themesLead').textContent = st.mode === 'mychart' && !st.rec ? 'This is the sample chart. Fill in your birth details above and your own appears here.' : 'Gold areas are supported, pink ones are under pressure, and stronger colour means more agreement. Tap any area to see what causes it, in lines and in words.';
+  $('brief').innerHTML = `<h3 id="briefH">${ofSample() ? 'The sample chart in brief' : 'Your chart in brief'}</h3>
    <ul>${lines.map(l => `<li>${esc(l).replace(/\[\[(\d+)\]\]/g, (_, h) => link(h))}</li>`).join('')}</ul>
-   <p class="small mute" style="margin:0">Read these as where the classical method puts its weight, not as predictions. Tap a house number to see its scores in the table.</p>`;
+   <p class="small mute" style="margin:0">Read these as where the classical method puts its weight, not as predictions. Tap a house number to see why.</p>`;
 }
-$('brief').addEventListener('click', e => {
-  const b = e.target.closest('[data-bh]'); if (!b) return;
-  const h = +b.dataset.bh, m = st.meter[h - 1], per = st.sd.houses[h - 1].per, sgn = m.pressure > m.support ? -1 : 1;
-  const ri = per.reduce((best, p, i) => p.score * sgn > per[best].score * sgn ? i : best, 0);
-  st.cell = { h, ri }; renderConv(); logEv({ type: 'brief', h }); checkTask();
-  const cell = document.querySelector(`#conv .cell[data-h="${h}"][data-ri="${ri}"]`);
-  cell.focus({ preventScroll: true }); cell.scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+function renderHouse() {
+  const h = st.house; $('brief').hidden = !!h; $('house').hidden = !h; $('themes').classList.toggle('picked', !!h);
+  if (!h) { $('house').innerHTML = ''; return; }
+  const t = J.read.story(st.sd, st.deliv, h, HOUSES), ri = st.houseRi, fr = t.frames[ri], F = FRAME_BY_REF[ri];
+  $('house').innerHTML = `<button type="button" id="houseBack">← Whole chart</button>
+   <div class="hh"><svg viewBox="0 0 24 24" aria-hidden="true">${icon(h)}</svg><div><h3 id="houseH" tabindex="-1">House ${h}: ${SHORT[h]}</h3><p class="small mute" style="margin:0">${HOUSES[h]}</p></div></div>
+   <p class="mean">${esc(t.meaning)}</p>
+   <p>${esc(t.headline)}</p>
+   ${t.delivery.note ? `<p class="deliv" style="font-size:15px"><b>${esc(t.delivery.note[0].toUpperCase() + t.delivery.note.slice(1))}.</b> ${esc(t.delivery.text)}</p>` : ''}
+   <p class="small mute" style="margin:14px 0 0" id="countL">Counted from</p>
+   <div class="count" role="group" aria-labelledby="countL">${t.frames.map((x, i) => `<button type="button" data-count="${i}" aria-pressed="${i === ri}"><b>${sg(x.score)}</b>${FRAME_BY_REF[i].name}</button>`).join('')}</div>
+   <p class="small mute" style="margin:0">From ${F.name}${['', ', the Moon', ', the Sun'][ri]}, house ${h} falls in ${SN(fr.sign)}. ${fr.reasons.length ? `These add up to ${sg(fr.score)}:` : ''}</p>
+   <div class="reasons">${fr.reasons.map(r => `<details data-k="${r.k}"><summary><span class="pt ${r.v > 0 ? 'g' : 'b'}">${sg(r.v)}</span><span>${esc(r.title)} <span class="mute small">(${J.PL[r.k].ab})</span></span></summary><p>${esc(r.detail)}</p></details>`).join('') || '<p style="padding:8px 0 0">No planet sits here or looks at this house from this count, and its ruling planet is in a neutral place, so the score is 0.</p>'}</div>
+   <details class="more"><summary>What this can and cannot tell you</summary>
+    <p>The points are this page’s way of putting Parashara’s rules into numbers. Agreement counts how many of the three starting points lean the same way; it is not a probability and not a forecast.${t.delivery.why.length ? ' On strength: ' + esc(t.delivery.why.join('; ')) + '.' : ''}</p>
+    <p><button type="button" id="houseTable">See house ${h} in the score table</button></p></details>`;
+}
+function pickHouse(h, ri, focus) {
+  st.house = h;
+  if (h) {
+    const m = st.meter[h - 1], per = st.sd.houses[h - 1].per, sgn = m.pressure > m.support ? -1 : 1;
+    st.houseRi = ri != null ? ri : per.reduce((best, p, i) => p.score * sgn > per[best].score * sgn ? i : best, 0); // the count that shows the majority side most clearly
+    st.cell = { h, ri: st.houseRi }; renderConv(); logEv({ type: 'house', h });
+  }
+  renderTheme(); renderHouse(); checkTask();
+  if (focus) focus();
+}
+$('house').addEventListener('toggle', e => {
+  const open = [...document.querySelectorAll('#house .reasons details[open]')].map(d => d.dataset.k); // the open reasons' lines stand out
+  for (const g of document.querySelectorAll('#theme .cause')) g.classList.toggle('faint', open.length > 0 && !open.includes(g.dataset.why));
+  if (e.target.open && e.target.closest('.reasons')) { logEv({ type: 'why', h: st.house }); checkTask(); }
+}, true); // toggle does not bubble
+const sliceEl = h => document.querySelector(`#theme [data-house="${h}"]`);
+const pickSlice = e => { const g = e.target.closest('[data-house]'); if (!g) return; const h = +g.dataset.house; pickHouse(st.house === h ? null : h, null, () => sliceEl(h).focus({ preventScroll: true })); };
+$('theme').addEventListener('click', pickSlice);
+$('theme').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickSlice(e); } });
+$('brief').addEventListener('click', e => { const b = e.target.closest('[data-bh]'); if (b) pickHouse(+b.dataset.bh, null, () => $('houseH').focus({ preventScroll: true })); });
+$('house').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.id === 'houseBack') { const h = st.house; pickHouse(null, null, () => sliceEl(h).focus({ preventScroll: true })); }
+  else if (b.dataset.count) pickHouse(st.house, +b.dataset.count, () => document.querySelector(`#house [data-count="${b.dataset.count}"]`).focus({ preventScroll: true }));
+  else if (b.id === 'houseTable') { setView('detailed'); const c = document.querySelector(`#conv .cell[data-h="${st.cell.h}"][data-ri="${st.cell.ri}"]`); c.focus({ preventScroll: true }); c.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); }
 });
 
 /* ---------- timing ---------- */
@@ -311,6 +410,7 @@ function rot([x, y, z]) {
 }
 function drawGyro() {
   const cv = $('gyro'), dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return; // hidden in the simple view
   if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const R = Math.min(w, h) * .4, cx = w / 2, cy = h / 2, P = st.c.P;
@@ -350,7 +450,7 @@ function renderGyroPick() {
 }
 
 /* ---------- all ---------- */
-function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderBrief(); renderConv(); renderTiming(); renderBala(); renderGyroPick(); drawGyro(); }
+function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderBrief(); renderTheme(); renderHouse(); renderConv(); renderTiming(); renderBala(); renderGyroPick(); drawGyro(); }
 
 /* ---------- events ---------- */
 function choose(el) {
@@ -409,14 +509,34 @@ const currentChart = () => store.charts.find(c => c.id === store.current) || nul
 
 /* ---------- modes ---------- */
 function setMode(m) {
-  st.mode = m; document.body.dataset.mode = m;
+  st.mode = m; document.body.dataset.mode = m; st.house = null;
   $('modeLearn').setAttribute('aria-pressed', m === 'learn'); $('modeMine').setAttribute('aria-pressed', m === 'mychart');
   const rec = currentChart();
   st.birth = m === 'mychart' && rec ? pickBirth(rec) : { ...SAMPLE };
   st.rec = m === 'mychart' ? rec : null;
-  st.ageTouched = false;
+  st.ageTouched = false; placeThemes();
   if (m === 'learn') { st.dashaOn = false; openStep(stepFromHash() || store.learn.step || 1); } else { st.step = null; recompute(); }
 }
+// The glance comes first for a saved chart, after the form when there is none, and after the rings in the lessons.
+function placeThemes() {
+  const t = $('themes');
+  if (st.mode === 'learn') $('wheel-sec').after(t); else if (st.rec) $('data').before(t); else $('data').after(t);
+}
+/* Simple view: the glance, the rings and the timing. Detailed adds the 3D frames, the score table and the strengths. */
+function setView(v) {
+  store.view = v; persist(); document.body.dataset.view = v;
+  $('viewSimple').setAttribute('aria-pressed', v === 'simple'); $('viewDetailed').setAttribute('aria-pressed', v === 'detailed');
+}
+$('viewSimple').addEventListener('click', () => setView('simple'));
+$('viewDetailed').addEventListener('click', () => setView('detailed'));
+$('moreBtn').addEventListener('click', () => { setView('detailed'); $('frames').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
+function showHashSection() { // a link straight to a section opens the view that has it
+  const id = location.hash.slice(1);
+  if (id === 'method') $('methodBox').open = true;
+  if (['frames', 'convergence', 'strength'].includes(id)) { setView('detailed'); $(id).scrollIntoView(); }
+}
+addEventListener('hashchange', showHashSection);
+document.querySelector('nav a[href="#method"]').addEventListener('click', () => { $('methodBox').open = true; });
 const modeFromHash = () => /^#learn/.test(location.hash) ? 'learn' : location.hash === '#mychart' ? 'mychart' : null;
 addEventListener('hashchange', () => { const m = modeFromHash(); if (m && m !== st.mode) setMode(m); });
 $('modeLearn').addEventListener('click', () => { location.hash = 'learn'; });
@@ -537,9 +657,9 @@ $('birth').addEventListener('submit', e => {
   if (!rec) { rec = { id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5) }; store.charts.push(rec); }
   Object.assign(rec, { name, ...b, place: pl.place, tzSource: pl.tzSource, approxTime: $('bApprox').checked });
   store.current = rec.id; st.editing = rec.id; persist(); renderCharts();
-  st.birth = pickBirth(rec); st.rec = rec; st.ageTouched = false; recompute();
+  st.birth = pickBirth(rec); st.rec = rec; st.ageTouched = false; st.house = null; placeThemes(); recompute();
   $('formMsg').textContent = `Saved “${name}”. Ascendant ${SN(st.c.lagna)} ${J.fmtDeg(st.c.asc % 30)}, ayanamsa ${J.fmtDeg(st.c.ayanamsa)}.`;
-  document.getElementById('wheel-sec').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
+  $('themes').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
 });
 $('newChart').addEventListener('click', () => { st.editing = null; fillForm(null); $('formMsg').textContent = 'New chart: fill in the birth details.'; $('bName').focus(); });
 for (const id of ['optMoon', 'optNodes', 'optAyan', 'optNode']) $(id).addEventListener('change', () => {
@@ -590,7 +710,8 @@ function logEv(e) { if (st.mode === 'learn') lx.ev.push(e); }
 const stepFromHash = () => { const m = /^#learn-(\d)$/.exec(location.hash); return m ? Math.min(LS.length, Math.max(1, +m[1])) : null; };
 function openStep(n) {
   st.step = n; store.learn.step = n; persist();
-  lx.ev = []; LS[n - 1].setup(lx); recompute(); renderLearn();
+  lx.ev = []; st.house = null; LS[n - 1].setup(lx); recompute(); renderLearn();
+  for (const id of ['frames', 'convergence', 'strength']) $(id).classList.toggle('needed', LS[n - 1].target === id); // shown for this step even in the simple view
 }
 function renderLearn() {
   const n = st.step, L = LS[n - 1], done = store.learn.done.includes(L.id);
@@ -640,6 +761,7 @@ load();
 st.opt = store.opt; fillOpt();
 st.editing = store.current; fillForm(currentChart()); renderCharts();
 const startMode = modeFromHash() || (store.charts.length ? 'mychart' : 'learn');
-setMode(startMode);
+setView(store.view === 'detailed' ? 'detailed' : 'simple');
+setMode(startMode); showHashSection();
 spin();
 }

@@ -166,6 +166,32 @@ ul.charts .open small{display:block;color:var(--mute);font-size:13px}
 ul.charts input.rename{flex:1 1 150px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
+.navrow{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-top:8px}.navrow nav{padding:0;min-width:0}
+.modes.view button{min-width:0;min-height:44px;font-size:14px;padding:0 14px}
+#theme{width:100%;height:auto;display:block;max-width:640px;margin:0 auto;touch-action:manipulation}
+#theme text{font-family:Poppins,sans-serif;pointer-events:none}
+#theme .slice{cursor:pointer}#theme .slice:focus{outline:none}#theme .slice:focus-visible .edge{stroke:var(--chandra);stroke-width:9}
+#theme .slice .edge{transition:stroke .2s}#theme .slice:hover .edge{stroke:#fff}
+#theme .why-line{stroke-dasharray:1;stroke-dashoffset:0;animation:draw .5s ease-out}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.legend{list-style:none;margin:8px auto 0;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:center;font-size:14px;color:var(--mute);max-width:560px}
+.legend li{display:flex;align-items:center;gap:6px}
+.sw{width:16px;height:16px;border-radius:5px;flex:none;border:1px solid #ffffff30}.sw.s3{background:#d2b86d}.sw.s2{background:#6f654f}.sw.p3{background:#d96283}.sw.p2{background:#763a5e}.sw.n{background:#1a2050}.sw.y{background:none;border:3px solid #fff}
+#theme .cause{transition:opacity .2s}#theme .cause.faint{opacity:.18}
+@media(max-width:860px){.picked .legend,.picked .legend+.more{display:none}}
+:is(.more,#methodBox,#settings)>summary{list-style:none}:is(.more,#methodBox,#settings)>summary::-webkit-details-marker{display:none}:is(.more,#methodBox,#settings)>summary::before{content:"▸";color:var(--lagna)}:is(.more,#methodBox,#settings)[open]>summary::before{content:"▾"}
+.more{margin:8px 0 0}.more summary{color:var(--chandra);font-size:15px}.more p{font-size:14px;color:var(--mute)}
+#house .hh{display:flex;gap:14px;align-items:center;margin:10px 0 12px}#house .hh svg{width:48px;height:48px;flex:none;color:var(--lagna)}#house .hh h3{margin:0}#house h3:focus{outline:none}
+#house .mean{font-size:18px;line-height:1.45}
+.count{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 10px}
+.count button{padding:6px 4px;line-height:1.2;font-size:15px}.count button b{display:block;font-size:18px}
+.reasons details{border-bottom:1px solid #ffffff14}
+.reasons summary{list-style:none;gap:10px;padding:6px 0}.reasons summary::-webkit-details-marker{display:none}
+.reasons summary::after{content:"why?";margin-left:auto;font-size:13px;color:var(--chandra);text-decoration:underline;text-underline-offset:3px}
+.reasons details[open] summary::after{content:"close"}
+.reasons p{font-size:14px;color:var(--mute);margin:0 0 10px;padding-left:54px}
+.pt{flex:none;width:44px;text-align:center;border-radius:8px;font-weight:600;font-size:15px;padding:2px 0}.pt.g{background:#f6d77a;color:#1d1600}.pt.b{background:#ff6f91;color:#2a0010}
+body[data-view=simple] :is(#frames,#convergence,#strength):not(.needed),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec{display:none}
 body[data-mode=learn] #data{display:none}
 body[data-mode=mychart] #learnSec{display:none}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
@@ -173,7 +199,7 @@ body[data-mode=mychart] #learnSec{display:none}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body data-mode="learn">
+<body data-mode="learn" data-view="simple">
 <header class="band" style="padding-bottom:8px">
  <div class="wrap">
   <div class="row">
@@ -188,9 +214,15 @@ body[data-mode=mychart] #learnSec{display:none}
    </div>
   </div>
   <div class="chips" id="chartChips" style="margin-top:12px"></div>
-  <nav class="scroll" aria-label="Sections">
-   <a href="#wheel-sec">Wheel</a><a href="#frames">3D frames</a><a href="#convergence">Convergence</a><a href="#timing">Timing</a><a href="#strength">Strength</a><a href="#method">Method</a>
-  </nav>
+  <div class="navrow">
+   <nav class="scroll" aria-label="Sections">
+    <a href="#themes">At a glance</a><a href="#wheel-sec">Three rings</a><a href="#frames" class="adv">3D frames</a><a href="#convergence" class="adv">Score table</a><a href="#timing">Timing</a><a href="#strength" class="adv">Strength</a><a href="#method">Method</a>
+   </nav>
+   <div class="modes view" role="group" aria-label="How much to show">
+    <button id="viewSimple" type="button" aria-pressed="true">Simple</button>
+    <button id="viewDetailed" type="button" aria-pressed="false">Detailed</button>
+   </div>
+  </div>
  </div>
 </header>
 
@@ -252,6 +284,33 @@ body[data-mode=mychart] #learnSec{display:none}
  <dl id="glossList"></dl>
 </dialog>
 
+<section class="band" id="themes" style="padding-top:12px">
+ <div class="wrap">
+  <p class="kicker">Twelve areas of life</p>
+  <h2 id="themesTitle">Your chart at a glance</h2>
+  <p id="themesLead"></p>
+  <div class="tool">
+   <div>
+    <svg id="theme" viewBox="-500 -500 1000 1000" role="group" aria-label="Theme wheel: twelve houses coloured by how the three starting points agree"></svg>
+    <ul class="legend" aria-label="What the colours mean">
+     <li><i class="sw s3"></i>All three support</li><li><i class="sw s2"></i>Two support</li>
+     <li><i class="sw p3"></i>All three press</li><li><i class="sw p2"></i>Two press</li>
+     <li><i class="sw n"></i>No agreement</li><li><i class="sw y"></i>This year’s house</li>
+    </ul>
+    <details class="more"><summary>How to read this wheel</summary>
+     <p>Each slice is a house, an area of life. The chart is counted three times: from the ascendant (Lagna), from the Moon (Chandra) and from the Sun (Surya). The three small marks in a slice show what each count says, in that order: + for support, − for pressure, · for neither.</p>
+     <p>When the counts agree, the colour gets stronger. Gold means helping planets reach the house or its ruling planet is well placed; pink means pressing planets reach it or its ruler is poorly placed. Pink is not “bad”: it marks where the classical method advises more care.</p>
+     <p>Tap a slice and the planets appear around the edge, with a line from each one that affects that house. A solid line is a planet sitting there or looking at it; a dashed line is the house’s ruling planet. The number is how much it adds or takes away, and the panel explains each one in words.</p>
+    </details>
+   </div>
+   <div id="themeSide">
+    <div class="panel brief" id="brief" role="region" aria-labelledby="briefH"></div>
+    <div class="panel" id="house" role="region" aria-labelledby="houseH" hidden></div>
+   </div>
+  </div>
+ </div>
+</section>
+
 <section class="band" id="wheel-sec" style="padding-top:12px">
  <div class="wrap tool">
   <div>
@@ -286,7 +345,6 @@ body[data-mode=mychart] #learnSec{display:none}
   <p class="kicker">Connected across 3 rings</p>
   <h2 id="convTitle">Where the three frames agree</h2>
   <p id="convLead">A house says more when all three frames say the same thing about it. Each cell scores one house from one frame. Tap a cell to see why.</p>
-  <div class="panel brief" id="brief" aria-labelledby="briefH"></div>
   <div class="tool t14">
    <div class="scroll"><table id="conv" class="stack"></table></div>
    <div class="panel" id="convWhy"></div>
@@ -335,9 +393,18 @@ body[data-mode=mychart] #learnSec{display:none}
  </div>
 </section>
 
+<section class="band" id="moreSec" style="padding-block:0 28px">
+ <div class="wrap panel">
+  <h3>Want to see the workings?</h3>
+  <p>The detailed view adds the 3D frames, the table with every score, and the strength of each planet and house.</p>
+  <button type="button" id="moreBtn">Show the detailed view</button>
+ </div>
+</section>
+
 <section class="band foot" id="method">
  <div class="wrap">
  <h2>Method</h2>
+ <details id="methodBox"><summary>How every figure is worked out, with sources and credits</summary>
  <div class="grid">
   <div>
    <h3>How the wheel is built</h3>
@@ -373,6 +440,7 @@ body[data-mode=mychart] #learnSec{display:none}
    <p class="small mute">The idea and the visual design follow two reels by iamanmoldewang that explain the chakra. This page has no connection to them and contains no paid-report material.</p>
   </div>
  </div>
+ </details>
  </div>
 </section>
 

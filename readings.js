@@ -120,6 +120,53 @@
     return out;
   }
 
-  const api = { meter, delivery, wakes, periodLink, sensitivity, brief, briefText };
+  /* One house told in words: what the frames say, what that means for the life area, and every point of every score.
+     Meanings paraphrase the classical significations of the houses; they are emphases, not predictions. */
+  const MEANING = ['',
+    { support: 'Vitality, confidence and a sense of self are well held up in this chart.', pressure: 'Energy, health habits and confidence ask for steady tending in this chart.' },
+    { support: 'Savings, family ties and speech are areas this chart helps along.', pressure: 'Money kept, family ties and choice of words ask for patience and care.' },
+    { support: 'Courage, effort and ties with siblings are a natural resource: trying pays off.', pressure: 'Effort, nerve and ties with siblings may need a deliberate push.' },
+    { support: 'Home, mother and inner comfort are a source of steadiness.', pressure: 'Home life and peace of mind ask for more care than they seem to.' },
+    { support: 'Learning, creativity and children are favoured themes.', pressure: 'Study, creative work and matters of children ask for patience.' },
+    { support: 'This is the house of rivals, illness, debts and daily work. Support here means the ability to deal with such obstacles, not more of them.', pressure: 'Rivals, illness, debts and daily work can take more out of you, so good routines matter.' },
+    { support: 'Partnership, marriage and trade are helped along in this chart.', pressure: 'Partnership and dealings with others ask for patience and clear terms.' },
+    { support: 'This is the house of upheavals and hidden matters. Support here means resilience and a gift for getting to the bottom of things.', pressure: 'Sudden changes and hidden matters weigh more in this chart. The classical advice is caution and preparation.' },
+    { support: 'Fortune, teachers, father and a sense of purpose are on your side.', pressure: 'Luck, teachers and guidance come less easily, so they reward being sought out.' },
+    { support: 'Work, standing and visible action are strong themes.', pressure: 'Career and standing are built against resistance, through persistence.' },
+    { support: 'Gains, income and friendships tend to grow.', pressure: 'Gains and networks come slowly and ask for realistic hopes.' },
+    { support: 'This is the house of loss and release. Support here favours letting go well: giving, rest, travel abroad and the inner life.', pressure: 'Expenses, tiredness and things slipping away need watching.' },
+  ];
+  const ORD = n => n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th');
+  function reason(i, h) {
+    const p = (i.k === 'su' || i.k === 'mo' ? 'the ' : '') + name(i.k), P = p[0].toUpperCase() + p.slice(1), good = i.v > 0;
+    if (i.type === 'occupies') {
+      const detail = i.ben
+        ? good ? `${P} counts as a benefic, a helping planet, in this chart. A helper inside a house is the strongest support it can get, so it adds 2.`
+          : `${P} counts as a benefic, a helping planet, but house ${h} is one of the difficult houses (6, 8 and 12), where a helper’s own good is spent. It takes away 1.`
+        : good ? `${P} counts as a malefic, a planet that presses and tests. Houses 3, 6 and 11 are the exception where such planets do well, because their toughness is useful there. It adds 1.`
+          : `${P} counts as a malefic, a planet that presses and tests. Sitting inside a house is where that pressure is felt most, so it takes away 2.`;
+      return { title: `${P} sits here`, detail };
+    }
+    if (i.type === 'aspects') {
+      const node = i.k === 'ra' || i.k === 'ke', amt = `${good ? 'adds' : 'takes away'} ${node ? 'half a point' : '1'}`;
+      return { title: `${P} looks at this house`, detail: `Planets influence signs at set distances from where they sit, called an aspect or drishti. This house is the ${ORD(i.nth)} sign counted from ${p}, which is one of ${p}’s aspects. ${P} counts as a ${i.ben ? 'benefic, a helping planet' : 'malefic, a planet that presses and tests'}, so its look ${amt}${node ? ' (the shadow planets count half)' : ''}.` };
+    }
+    if (i.type === 'lord-place') return { title: `Its lord, ${p}, is in house ${i.lh}`, detail: `Every sign has a ruling planet, its lord, which looks after the house that falls there. House ${i.lh} is ${good ? 'one of the strong or fortunate houses (1, 4, 5, 7, 9 and 10), so the lord is well placed to help. It adds 1.' : 'one of the difficult houses (6, 8 and 12), so the lord is poorly placed to help. It takes away 1.'}` };
+    const state = { exalted: 'exalted, in the sign where it is strongest', own: 'in its own sign, at home', mt: 'in its moolatrikona, its second-best sign', debilitated: 'debilitated, in the sign where it is weakest' }[i.dignity];
+    return { title: `Its lord, ${p}, is ${good ? 'strong' : 'weak'} by sign`, detail: `The house’s ruling planet, ${p}, is ${state}. ${good ? 'A strong lord can do more for its house, so this adds 1.' : 'A weak lord can do less for its house, so this takes away 1.'}` };
+  }
+  function story(sd, deliv, h, themes) {
+    const x = sd.houses[h - 1], { support: s, pressure: p } = meter(sd)[h - 1], d = deliv[h - 1];
+    const side = s >= 2 && s > p ? 'support' : p >= 2 && p > s ? 'pressure' : null, n = side === 'pressure' ? p : side ? s : Math.max(s, p);
+    const verb = { support: 'support', pressure: 'put pressure on' }, against = side === 'support' ? p : s;
+    const headline = !side ? 'The three starting points do not agree about this house.'
+      : n === 3 ? `All three starting points ${verb[side]} this house.`
+        : `Two of the three starting points ${verb[side]} this house; the third ${against ? (side === 'support' ? 'puts pressure on it' : 'supports it') : 'is neutral'}.`;
+    const meaning = side ? MEANING[h][side] : `Nothing about ${themes[h].toLowerCase()} stands out strongly here. Expect ordinary ups and downs rather than a marked theme.`;
+    return { h, side, n, support: s, pressure: p, theme: themes[h], headline, meaning, delivery: { note: d.note, text: d.note ? DELIV[d.note] : null, why: d.why },
+      frames: x.per.map((f, i) => ({ frame: FRAMES[i], sign: f.sign, score: f.score, reasons: f.items.map(it => ({ k: it.k, type: it.type, v: it.v, ...reason(it, h) })) })) };
+  }
+
+  const api = { meter, delivery, wakes, periodLink, sensitivity, brief, briefText, story };
   if (typeof module !== 'undefined') module.exports = api; else root.Jy = Object.assign(root.Jy || {}, { read: api });
 })(this);

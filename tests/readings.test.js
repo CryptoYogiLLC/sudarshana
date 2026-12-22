@@ -102,3 +102,44 @@ test('briefText says it in plain words, house numbers marked for linking', () =>
   const empty = R.briefText({ clearest: { support: [], pressure: [] }, leaning: { support: [], pressure: [] }, delivery: [], year: null }, THEMES);
   assert.deepEqual(empty.map(plain), ['No house has all three frames on one side: read the 2 of 3 rows in the table first.']);
 });
+
+const deliv = () => R.delivery(c, sd, S.shadbala(c), S.bhavabala(c));
+
+test('every reason in a score names its planet and kind, so it can be drawn', () => {
+  for (const x of sd.houses) for (const p of x.per) for (const i of p.items) {
+    assert.ok(J.ORDER.includes(i.k), i.why);
+    assert.ok(['occupies', 'aspects', 'lord-place', 'lord-dignity'].includes(i.type), i.why);
+  }
+});
+
+test('story puts a house in words: agreement, meaning, and a reason for every point of every score', () => {
+  const s6 = R.story(sd, deliv(), 6, THEMES);
+  assert.equal(s6.side, 'support'); assert.equal(s6.n, 3);
+  assert.equal(s6.headline, 'All three starting points support this house.');
+  assert.match(s6.meaning, /rivals|obstacles/i);
+  assert.equal(s6.delivery.note, 'strong agreement, weak delivery');
+  assert.deepEqual(s6.frames.map(x => x.frame), ['lagna', 'chandra', 'surya']);
+  const lag = s6.frames[0];
+  assert.equal(lag.score, 2);
+  assert.equal(lag.reasons[0].title, 'Saturn sits here');
+  assert.match(lag.reasons[0].detail, /3, 6 and 11/); // why a malefic helps in house 6
+  assert.equal(lag.reasons[1].title, 'Its lord, Mercury, is in house 9');
+  assert.ok(R.story(sd, deliv(), 7, THEMES).frames[2].reasons.some(x => x.title === 'The Sun looks at this house'));
+  assert.equal(R.story(sd, deliv(), 8, THEMES).headline, 'All three starting points put pressure on this house.');
+  assert.equal(R.story(sd, deliv(), 3, THEMES).headline, 'Two of the three starting points support this house; the third puts pressure on it.');
+  assert.equal(R.story(sd, deliv(), 4, THEMES).headline, 'Two of the three starting points put pressure on this house; the third is neutral.');
+  const s2 = R.story(sd, deliv(), 2, THEMES); // 1 of 3: no strong theme
+  assert.equal(s2.side, null); assert.match(s2.headline, /do not agree/);
+  for (const f of FX) {
+    const cc = J.chart(f.b), s = J.sudarshana(cc, OPT), d = R.delivery(cc, s, S.shadbala(cc), S.bhavabala(cc));
+    for (let h = 1; h <= 12; h++) {
+      const t = R.story(s, d, h, THEMES);
+      assert.ok(t.meaning.length > 30 && !/undefined/.test(JSON.stringify(t)), `house ${h}`);
+      t.frames.forEach((fr, i) => {
+        assert.equal(fr.reasons.length, s.houses[h - 1].per[i].items.length);
+        assert.equal(fr.reasons.reduce((a, r) => a + r.v, 0), fr.score);
+        for (const r of fr.reasons) assert.ok(r.title && r.detail.length > 40, r.title);
+      });
+    }
+  }
+});

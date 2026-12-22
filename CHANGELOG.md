@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.3.0 — 2026-12-22
+
+- **Chart at a glance:** a new wheel shows the twelve houses as areas of life, coloured by how far the three frames
+  agree. Tapping one draws a line from each planet that affects it, and a panel says the same in words: what it
+  means, how the frames agree, and each reason with its points. “why?” opens the rule behind a reason.
+- **Simple and detailed views.** The page opens in the simple view, which leaves out the 3D frames, the score table
+  and the strengths. One button brings them back, the choice is remembered, and links to those sections still work.
+- The method, sources and credits fold away under one heading.
+- A saved chart now comes before the birth form. Without one, the summary says plainly that it shows the sample.
+- Scores in the table are easier to read on mid-strength colours.
+
 ## 2.2.0 — 2026-12-20
 
 - **Your chart in brief:** a plain-language summary above the agreement table. It names the houses all three
