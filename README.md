@@ -12,7 +12,9 @@ of 27 terms, and a "My chart" mode where you enter a birthplace by name instead 
 
 ## Features
 
-- **Learn mode:** eight short steps on a sample chart, each with a small task; terms open a plain-language glossary.
+- **Learn mode:** eight steps in short parts, one idea at a time, with the wheel always in view and a small task in
+  each. Take them on the sample chart or on your own saved one; terms open a plain-language glossary.
+- **Practice:** rounds of six questions drawn from the chart, each answered with the rule behind it.
 - **Chart at a glance:** a wheel of twelve life areas coloured by how far the three frames agree. Tap one to see
   the planets that cause its score, drawn as lines and explained in words, with the rule behind each one a tap away.
 - **Simple and detailed views:** the simple view keeps to the glance, the rings and the timing; the detailed view
@@ -61,7 +63,7 @@ npm run check:site                    # the same against the deployable build, w
 | `vimshottari.js` | Vimshottari periods |
 | `readings.js` | Agreement meter, delivery, wake-ups, sensitivity |
 | `places.js` | Offline place search, time zone and historical UTC offset |
-| `learn.js` | Lessons and glossary |
+| `learn.js` | Lessons, glossary and practice questions |
 | `app.js` | The interface and saved charts |
 | `data/places.txt`, `vendor/tz-lookup.js` | Generated data and a vendored library (see NOTICE) |
 | `tests/`, `tools/` | Tests, fixtures, and the scripts that build data and reference values |

@@ -23,9 +23,17 @@ app.js  (reads all of the above, draws the page, stores charts)
    `story` tells one house in words, with a title and an explanation for every point of its three scores.
 5. **Render** (`app.js`): the wheel, tables, strength cards, period band, lessons and glossary.
 
+## Lessons
+
+Each lesson in `learn.js` is a list of parts. A part names its picture (`rings` or `theme`), sets it with `set`, and words
+it with `text(facts)`; `facts()` works out what the text needs from any chart, so the same lesson runs on the sample
+and on a saved chart. In Learn mode the page moves its two wheels and their panels into the lesson stage and back again
+on leaving. `practice.round` draws questions from a chart with a seeded random source; `tests/learn.test.js` checks every
+answer against the engine.
+
 ## Storage
 
-`localStorage["sudarshana.v2"]`: `{ v: 2, charts, current, opt: { moon, nodes, ayanamsa, node }, learn: { done, step } }`.
+`localStorage["sudarshana.v2"]`: `{ v: 2, charts, current, opt: { moon, nodes, ayanamsa, node }, view, learn: { done, step, own } }`.
 Nothing leaves the browser.
 
 ## Deployable build
