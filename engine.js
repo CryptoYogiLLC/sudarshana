@@ -182,18 +182,18 @@
       if (c.P[k].sign !== s) continue;
       const ben = nat.map[k] === 'benefic';
       let v = ben ? (DUSTHANA.includes(h) ? -1 : 2) : ([3, 6, 11].includes(h) ? 1 : -2);
-      items.push({ why: `${PL[k].en} occupies (${nat.map[k]})`, v });
+      items.push({ k, type: 'occupies', ben, why: `${PL[k].en} occupies (${nat.map[k]})`, v });
     }
     for (const k of aspectedBy(c, s, opt)) {
       if (c.P[k].sign === s) continue;
       const ben = nat.map[k] === 'benefic', w = (k === 'ra' || k === 'ke') ? 0.5 : 1;
-      items.push({ why: `${PL[k].en} aspects (${nat.map[k]})`, v: ben ? w : -w });
+      items.push({ k, type: 'aspects', ben, nth: house(c.P[k].sign, s), why: `${PL[k].en} aspects (${nat.map[k]})`, v: ben ? w : -w });
     }
     const L = LORD[s], lh = house(ref, c.P[L].sign), dg = dignity(L, c.P[L]);
-    if (KENDRA.includes(lh) || TRIKONA.includes(lh)) items.push({ why: `Lord ${PL[L].en} in house ${lh} (kendra/trikona)`, v: 1 });
-    else if (DUSTHANA.includes(lh)) items.push({ why: `Lord ${PL[L].en} in house ${lh} (dusthana)`, v: -1 });
-    if (['exalted', 'own', 'mt'].includes(dg.key)) items.push({ why: `Lord ${PL[L].en} ${dg.label.toLowerCase()}`, v: 1 });
-    if (dg.key === 'debilitated') items.push({ why: `Lord ${PL[L].en} debilitated`, v: -1 });
+    if (KENDRA.includes(lh) || TRIKONA.includes(lh)) items.push({ k: L, type: 'lord-place', lh, why: `Lord ${PL[L].en} in house ${lh} (kendra/trikona)`, v: 1 });
+    else if (DUSTHANA.includes(lh)) items.push({ k: L, type: 'lord-place', lh, why: `Lord ${PL[L].en} in house ${lh} (dusthana)`, v: -1 });
+    if (['exalted', 'own', 'mt'].includes(dg.key)) items.push({ k: L, type: 'lord-dignity', dignity: dg.key, why: `Lord ${PL[L].en} ${dg.label.toLowerCase()}`, v: 1 });
+    if (dg.key === 'debilitated') items.push({ k: L, type: 'lord-dignity', dignity: dg.key, why: `Lord ${PL[L].en} debilitated`, v: -1 });
     return { sign: s, score: items.reduce((a, b) => a + b.v, 0), items };
   }
 

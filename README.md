@@ -13,8 +13,12 @@ of 27 terms, and a "My chart" mode where you enter a birthplace by name instead 
 ## Features
 
 - **Learn mode:** eight short steps on a sample chart, each with a small task; terms open a plain-language glossary.
-- **Your chart in brief:** a plain-language summary above the agreement table: the clearest themes, the 2 of 3
-  tendencies, the delivery notes and the house of the running Sudarshana year, each house number linked to its row.
+- **Chart at a glance:** a wheel of twelve life areas coloured by how far the three frames agree. Tap one to see
+  the planets that cause its score, drawn as lines and explained in words, with the rule behind each one a tap away.
+- **Simple and detailed views:** the simple view keeps to the glance, the rings and the timing; the detailed view
+  adds the 3D frames, the score table and the strengths.
+- **Your chart in brief:** a plain-language summary beside the wheel: the clearest themes, the 2 of 3
+  tendencies, the delivery notes and the house of the running Sudarshana year, each house number linked to its explanation.
 - **My chart:** type a town or city (135,000 places, searched offline, including former names such as Bombay or
   Madras); the time zone and the UTC offset in force on the birth date are found for you, with a prompt when
   a clock change makes the time ambiguous. Charts are saved in your browser only.

@@ -67,7 +67,7 @@
       id: 'learn-5', title: 'Where the frames agree',
       body: `<p>Each house gets a score from each frame: benefics in it or aspecting it raise it, malefics lower it, and its lord counts too, helped by ${t('uchcha', 'uchcha')} (exaltation) or ${t('moolatrikona', 'moolatrikona')} and hurt by ${t('neecha', 'neecha')} (debilitation). The weights are this page’s own way of putting Parashara’s rules into numbers.</p><p>The meter counts how many of the three frames agree: 1 of 3 is background, 2 of 3 is stronger, 3 of 3 is the strongest agreement. It measures agreement between frames, not the chance of an event.</p>`,
       setup: x => { x.act.select('planet', 'sa'); x.act.dasha(false); },
-      task: { prompt: 'In the table under “Connected across 3 rings”, tap a cell in a house marked “strongest agreement”.', done: x => x.ev.some(e => e.type === 'cell' && x.st.meter[e.h - 1].label.includes('strongest agreement')) },
+      task: { prompt: 'In the score table below, under “Connected across 3 rings”, tap a cell in a house marked “strongest agreement”.', done: x => x.ev.some(e => e.type === 'cell' && x.st.meter[e.h - 1].label.includes('strongest agreement')) },
       target: 'convergence',
     },
     {
@@ -86,10 +86,10 @@
     },
     {
       id: 'learn-8', title: 'Reading the chart as a whole',
-      body: `<p>To sum a chart up, read the table in this order. First the houses where all three frames agree: those are its clearest themes, for good or for care. Then the houses where two of three agree: real tendencies, but softer. Then the delivery notes, which say where strength backs a theme up or holds it back. Last, timing: a strongly marked house says the most in the years when the Sudarshana cycle reaches it.</p><p>The panel above the table, “in brief”, does this for you. In the sample chart houses 6 and 11 have support from all three frames, houses 1, 8, 10 and 12 pressure from all three, and house 6 carries a delivery note: promised, but with little strength behind it.</p><p class="small mute">That is the whole method. Switch to My chart to see your own, and read the Method section at the foot of the page for how every figure is worked out.</p>`,
+      body: `<p>The wheel “at a glance” gathers everything so far. Each slice is one house. Bright gold means all three starting points support it, bright pink that all three put pressure on it, and softer colours that two of three agree.</p><p>Read it in this order. First the brightest slices: they are the chart’s clearest themes, for good or for care. Then the softer ones: real tendencies, but gentler. Then any note about delivery, which says where strength backs a theme up or holds it back. Last, timing: the slice with the white edge is this year’s house, and a strongly marked house says the most in its own year.</p><p>Tap a slice to see its causes as lines from the planets. The panel gives the same causes in words, and “why?” opens the rule behind each one.</p><p class="small mute">That is the whole method. Switch to My chart to see your own. The Method section at the foot of the page says how every figure is worked out.</p>`,
       setup: x => { x.act.select('planet', 'sa'); x.act.dasha(false); },
-      task: { prompt: 'In the panel “The sample chart in brief”, tap a house number to see its scores in the table.', done: x => x.ev.some(e => e.type === 'brief') },
-      target: 'brief',
+      task: { prompt: 'Tap a bright gold slice, then open “why?” beside one of its reasons.', done: x => x.ev.some(e => e.type === 'why' && x.st.meter[e.h - 1].support === 3) },
+      target: 'themes',
     },
   ];
 

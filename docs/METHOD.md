@@ -64,6 +64,12 @@ within 3, motional within 5.
   uncertain; before standard time, the zone city's local mean time is used.
 - Validation: years 1800–2100, latitudes within 66°.
 
+## Words beside the pictures
+
+- The one-line meanings of the houses under support or pressure (`MEANING` in `readings.js`) are this page's own
+  paraphrase of the classical significations, worded as emphases and not as forecasts.
+- Every planet line on the glance wheel has a worded reason with the same points; the reasons add up to the score.
+
 ## Sources
 
 *Brihat Parashara Hora Shastra*, Sudarshana Chakra chapter (74 or 76 by edition), tr. R. Santhanam.
