@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.9.0 — 2026-12-24
+
+- **The body figure is redrawn** as a person seated in meditation on a lotus, clear of its labels, with a soft glow on the
+  chosen planet.
+- **The strength map names its houses**, shades the strong side, and gives the percentage for houses close to the line.
+- **Calmer colours** for the planetary periods, a warm bronze for "two support", a natural night sky and softly gilded panels.
+- Ring names on the wheel and in the 3D view no longer cover other labels. The year's explanation stays beside the life grid.
+- On phones, the key to the discus comes after the title.
+
 ## 2.8.0 — 2026-12-24
 
 - **English sign names** beside the Sanskrit on the wheel, in the panels and in the lessons: Mesh (Aries).

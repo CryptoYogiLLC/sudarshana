@@ -131,8 +131,8 @@ function renderWheel() {
   // ring captions at Makara-top position
   for (const F of FR) {
     if (F.ri >= st.rings) continue;
-    const [x, y] = pt(F.r2 - 14, 9 * 30 + 4);
-    s += `<text x="${f(x)}" y="${f(y)}" text-anchor="middle" font-size="15" letter-spacing="1" fill="${F.col}" font-weight="600">${F.name.toUpperCase()}</text>`;
+    const [x, y] = pt(F.r2 - 11, 9 * 30 + 15); // along the ring, clear of the number below it
+    s += `<text x="${f(x)}" y="${f(y)}" transform="rotate(-15 ${f(x)} ${f(y)})" text-anchor="middle" dominant-baseline="central" font-size="13" letter-spacing="1" fill="${F.col}" font-weight="600" stroke="#0d1238" stroke-width="4" paint-order="stroke">${F.name.toUpperCase()}</text>`;
   }
   s += `<circle r="160" fill="#080b26" stroke="#e9c46a55"/>`;
   // centre text
@@ -260,7 +260,7 @@ const ICON = ['', // 24 x 24, drawn as strokes
 const icon = h => `<path d="${ICON[h]}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
 const sg = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v);
 const agreeOf = h => { const m = st.meter[h - 1], side = m.support > m.pressure ? 's' : m.pressure > m.support ? 'p' : '', n = side === 's' ? m.support : side ? m.pressure : 0; return n >= 2 ? side + n : 'n'; };
-const AGREE = { s3: ['#d2b86d', '#1d1600', 'support from all three'], s2: ['#6f654f', '#fff', 'support from two of three'], p3: ['#d96283', '#2a0010', 'pressure from all three'], p2: ['#763a5e', '#fff', 'pressure from two of three'], n: ['#1a2050', '#eef0ff', 'no agreement'] };
+const AGREE = { s3: ['#d2b86d', '#1d1600', 'support from all three'], s2: ['#8a6830', '#fff', 'support from two of three'], p3: ['#d96283', '#2a0010', 'pressure from all three'], p2: ['#763a5e', '#fff', 'pressure from two of three'], n: ['#1a2050', '#eef0ff', 'no agreement'] };
 function renderTheme() {
   const sel = st.house, C = 295, yh = st.ageNow == null ? null : Math.floor(st.ageNow) % 12 + 1;
   let s = '', lines = '', people = '';
@@ -363,7 +363,8 @@ $('house').addEventListener('click', e => {
 
 /* ---------- timing ---------- */
 const fmtDate = jd => J.jdToDate(jd).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-const VCOL = { ke: '#c9b8ff', ve: '#ffd1e0', su: '#ff8a3d', mo: '#b9c7ff', ma: '#ff6f91', ra: '#8fd3c7', ju: '#f4c45a', sa: '#9aa6d8', me: '#a8e6a1' };
+const VCOL = { ke: '#6d5a9c', ve: '#c795ad', su: '#d9803f', mo: '#a3b1e3', ma: '#a63f58', ra: '#2f727a', ju: '#d2a548', sa: '#4a5796', me: '#3d7a62' }; // night tones, one per planet
+const VINK = k => 'vesumoju'.includes(k) ? '#0a0e2b' : '#fff';
 function linkText(lord, yh) {
   const l = J.read.periodLink(st.c, st.sd, lord, yh, st.opt), by = {};
   l.frames.forEach((f, i) => f.ways.forEach(w => (by[w] = by[w] || []).push(FRAME_BY_REF[i].name)));
@@ -374,9 +375,9 @@ function linkText(lord, yh) {
 function renderVim(jdAt) {
   const V = st.vim, AGE = 108, YR = 365.2425, x = jd => Math.max(0, Math.min(100, (jd - st.c.jd) / YR / AGE * 100));
   const now = J.vim.at(V, jdAt), m = V.maha.find(q => q.start <= jdAt && jdAt < q.end);
-  const blocks = V.maha.filter(q => x(q.end) > 0 && x(q.start) < 100).map(q => `<span class="maha" style="left:${x(q.start).toFixed(2)}%;width:${(x(q.end) - x(q.start)).toFixed(2)}%;background:${VCOL[q.lord]}" title="${PN(q.lord)} ${fmtDate(q.start)} – ${fmtDate(q.end)}">${J.PL[q.lord].ab}</span>`).join('');
+  const blocks = V.maha.filter(q => x(q.end) > 0 && x(q.start) < 100).map(q => `<span class="maha" style="left:${x(q.start).toFixed(2)}%;width:${(x(q.end) - x(q.start)).toFixed(2)}%;background:${VCOL[q.lord]};color:${VINK(q.lord)}" title="${PN(q.lord)} ${fmtDate(q.start)} – ${fmtDate(q.end)}">${J.PL[q.lord].ab}</span>`).join('');
   let antar = '';
-  if (m) { const ax = jd => (jd - m.start) / (m.end - m.start) * 100; antar = `<div class="lab">${PN(m.lord)} mahadasha, its antardashas</div><div class="row">${m.antar.map(a => `<span class="antar" style="left:${ax(a.start).toFixed(2)}%;width:${(ax(a.end) - ax(a.start)).toFixed(2)}%;background:${VCOL[a.lord]}" title="${PN(a.lord)} ${fmtDate(a.start)} – ${fmtDate(a.end)}">${J.PL[a.lord].ab}</span>`).join('')}<span class="now" style="left:${ax(jdAt).toFixed(2)}%"></span></div>`; }
+  if (m) { const ax = jd => (jd - m.start) / (m.end - m.start) * 100; antar = `<div class="lab">${PN(m.lord)} mahadasha, its antardashas</div><div class="row">${m.antar.map(a => `<span class="antar" style="left:${ax(a.start).toFixed(2)}%;width:${(ax(a.end) - ax(a.start)).toFixed(2)}%;background:${VCOL[a.lord]};color:${VINK(a.lord)}" title="${PN(a.lord)} ${fmtDate(a.start)} – ${fmtDate(a.end)}">${J.PL[a.lord].ab}</span>`).join('')}<span class="now" style="left:${ax(jdAt).toFixed(2)}%"></span></div>`; }
   $('vim').innerHTML = `<div class="lab">Mahadashas from birth to age ${AGE}</div><div class="row">${blocks}<span class="now" style="left:${x(jdAt).toFixed(2)}%"></span></div>${antar}`;
   const bal = V.balance, by = Math.floor(bal.years), bm = Math.floor((bal.years - by) * 12);
   const a = now && m.antar.find(q => q.start <= jdAt && jdAt < q.end);
@@ -437,24 +438,42 @@ function renderTiming() {
 /* ---------- the nine periods, and the planets in the body ---------- */
 st.bodyText = 'garuda';
 const running = () => { const v = st.future ? null : J.vim.at(st.vim, st.c.jd + st.ageNow * 365.2425 + 1e-6); return v ? v.maha : null; };
+// A figure seated in meditation, hands in the lap, on a lotus. One half is drawn and mirrored.
+const FIGURE = (() => {
+  const legs = `<path d="M0 462C36 450 88 444 122 464C146 480 142 505 112 511C74 518 32 518 0 518Z"/>`;
+  const torso = `<path d="M0 194H15C15 213 21 221 40 228C60 235 72 243 78 258C80 282 66 312 58 344C52 368 52 398 58 424C62 442 60 456 54 466H0Z"/>`;
+  const arm = `<path d="M62 236C82 243 92 256 97 278C104 310 113 344 112 372C111 392 94 408 70 424C48 438 24 448 0 449V431C20 429 38 419 54 405C72 390 82 378 81 362C79 338 70 312 66 288Z"/>`;
+  const head = `<path d="M0 82C23 82 39 100 39 127C39 158 23 189 0 193Z"/><path d="M39 126C47 123 48 146 37 152"/>`;
+  const half = legs + torso + arm + head;
+  const line = `<path d="M8 238C22 233 38 236 50 242M50 284C38 296 16 296 5 288M112 511C88 492 48 484 8 494M0 64C11 64 17 71 15 82M10 131C15 127 23 127 28 131M0 163C4 163 5 160 5 157M0 178C6 178 10 176 13 173M20 214C16 222 8 228 0 230M0 98C14 98 28 106 36 118"/>`;
+  const petals = [0, 34, 68, 100].map((x, i) => `<path d="M${x - 20} 519C${x - 14} ${532 + i} ${x + 6} ${544 - i * 2} ${x + 14} ${545 - i * 3}C${x + 24} ${536 - i * 2} ${x + 24} 524 ${x + 16} 517Z"/>`).join('');
+  const both = g => `${g}<g transform="scale(-1 1)">${g}</g>`;
+  return `<defs><radialGradient id="figA"><stop offset="0" stop-color="#f4c45a" stop-opacity=".34"/><stop offset=".6" stop-color="#5a6be0" stop-opacity=".16"/><stop offset="1" stop-color="#5a6be0" stop-opacity="0"/></radialGradient>
+    <linearGradient id="figB" gradientUnits="userSpaceOnUse" x1="0" y1="60" x2="0" y2="520"><stop offset="0" stop-color="#3b4799"/><stop offset="1" stop-color="#161e56"/></linearGradient></defs>
+    <g transform="translate(300 0)"><ellipse cy="290" rx="190" ry="270" fill="url(#figA)"/><circle cy="132" r="76" fill="none" stroke="#f4c45a" stroke-opacity=".35"/><circle cy="132" r="82" fill="none" stroke="#f4c45a" stroke-opacity=".18" stroke-dasharray="2 5"/>
+    <g fill="#252e74" stroke="#e3bd6f" stroke-opacity=".6" stroke-width="1.3">${both(petals)}</g>
+    <circle cy="74" r="15" fill="#2a3480" stroke="#e3bd6f" stroke-opacity=".7" stroke-width="1.4"/>
+    <g class="figure" fill="url(#figB)">${both(half)}</g><g fill="none" stroke="#e3bd6f" stroke-opacity=".75" stroke-width="1.5" stroke-linecap="round">${both((legs + torso + arm + head).replace(/H0Z|V431C|Z/g, m => m === 'V431C' ? 'M0 431C' : ''))}${both(line)}</g>
+    <g fill="#2b367f" stroke="#e3bd6f" stroke-opacity=".8" stroke-width="1.4" stroke-linejoin="round"><path d="M-42 437C-30 452 26 456 42 440C32 430-24 424-42 437Z"/><path d="M42 434C28 446-26 448-40 432C-28 424 24 420 42 434Z"/><path d="M-22 428C-14 418-5 416 0 417C5 416 14 418 22 428" fill="none"/></g>
+    <path d="M0 84V488" stroke="#ffe3a0" stroke-opacity=".5" stroke-width="1.5" stroke-dasharray="2 6"/></g>`;
+})();
 function renderPeriods(focus) {
   const now = running(), k = st.planet || now || 'su', B = J.read.BODY.find(b => b.id === st.bodyText), R = J.read.periodReading(st.c, k);
   $('bodyText').innerHTML = J.read.BODY.map(b => `<button type="button" data-body="${b.id}" aria-pressed="${b.id === B.id}">${b.source}</button>`).join('');
   // a seated figure; the hollow circles are the six chakras and the crown, for orientation only
-  let s = `<g fill="#1a2256" stroke="#6a75c4" stroke-width="2" stroke-linejoin="round"><path d="M172 512c-34-26 6-58 74-62-10-54-8-96-2-128-8 34-26 70-50 104-10 12-28 2-22-12 26-56 34-118 56-154 12-18 36-22 62-28v-20h40v20c26 6 50 10 62 28 22 36 30 98 56 154 6 14-12 24-22 12-24-34-42-70-50-104 6 32 8 74-2 128 68 4 108 36 74 62-60 22-216 22-276 0Z"/><ellipse cx="310" cy="146" rx="46" ry="62"/></g>
-    <path d="M310 84V488" stroke="#6a75c4" stroke-width="1.5" stroke-dasharray="3 6"/>`;
-  for (const [y, n] of [[84, 'crown'], [124, 'Ajna'], [212, 'Vishuddha'], [292, 'Anahata'], [386, 'Manipura'], [446, 'Svadhishthana'], [488, 'Muladhara']]) s += `<circle cx="310" cy="${y}" r="7" fill="none" stroke="#a7aed6"/><path class="cname" d="M134 ${y}H300" stroke="#a7aed633"/><text class="cname" x="6" y="${y + 5}" font-size="15" fill="#a7aed6">${n}</text>`;
+  let s = FIGURE;
+  for (const [y, n] of [[84, 'crown'], [124, 'Ajna'], [212, 'Vishuddha'], [292, 'Anahata'], [386, 'Manipura'], [446, 'Svadhishthana'], [488, 'Muladhara']]) s += `<circle cx="300" cy="${y}" r="7" fill="none" stroke="#ffe3a0" stroke-opacity=".7"/><path class="cname" d="M128 ${y}H290" stroke="#a7aed633"/><text class="cname" x="6" y="${y + 5}" font-size="15" fill="#a7aed6">${n}</text>`;
   const L = Object.entries(B.at).sort((a, b) => a[1][0] - b[1][0]);
   L.forEach(([p, [y, words]], i) => {
-    const ty = 52 + i * 55, on = p === k, xs = p === 'ma' ? [292, 328] : [310], [short] = words.split(',');
+    const ty = 52 + i * 55, on = p === k, xs = p === 'ma' ? [282, 318] : [300], [short] = words.split(',');
     s += `<g class="bp" data-bp="${p}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${PN(p)}: ${words}${p === now ? '; its period is running' : ''}">
-      <rect x="418" y="${ty - 25}" width="220" height="50" rx="12" fill="${on ? '#f4c45a' : '#1a2050'}" stroke="${on ? '#f4c45a' : '#48529a'}"/>
-      <path d="M${xs[xs.length - 1]} ${y}L400 ${ty}H418" fill="none" stroke="${on ? '#f4c45a' : '#a7aed688'}" stroke-width="${on ? 3 : 1.5}"/>
-      ${xs.map(x => `<circle cx="${x}" cy="${y}" r="${on ? 10 : 7}" fill="${on ? '#f4c45a' : '#dfe3ff'}" stroke="#0a0e2b" stroke-width="2"/>`).join('')}
-      <text x="430" y="${ty - 3}" font-size="19" font-weight="600" fill="${on ? '#1d1600' : '#eef0ff'}">${PN(p)}${p === now ? ' · now' : ''}</text>
-      <text x="430" y="${ty + 17}" font-size="16.5" fill="${on ? '#1d1600' : '#c4caee'}">${short}</text></g>`;
+      <rect x="444" y="${ty - 25}" width="210" height="50" rx="12" fill="${on ? '#f4c45a' : '#1a2050'}" stroke="${on ? '#f4c45a' : '#48529a'}"/>
+      <path d="M${xs[xs.length - 1]} ${y}L426 ${ty}H444" fill="none" stroke="${on ? '#f4c45a' : '#a7aed688'}" stroke-width="${on ? 3 : 1.5}"/>
+      ${on ? xs.map(x => `<circle class="glow" cx="${x}" cy="${y}" r="17" fill="#f4c45a" fill-opacity=".3"/>`).join('') : ''}${xs.map(x => `<circle cx="${x}" cy="${y}" r="${on ? 9 : 6.5}" fill="${on ? '#f4c45a' : '#dfe3ff'}" stroke="#0a0e2b" stroke-width="2"/>`).join('')}
+      <text x="456" y="${ty - 3}" font-size="19" font-weight="600" fill="${on ? '#1d1600' : '#eef0ff'}">${PN(p)}${p === now ? ' · now' : ''}</text>
+      <text x="456" y="${ty + 17}" font-size="16.5" fill="${on ? '#1d1600' : '#c4caee'}">${short}</text></g>`;
   });
-  $('body').innerHTML = s; $('body').setAttribute('viewBox', innerWidth <= 700 ? '166 20 474 500' : '0 20 640 520'); // a phone drops the chakra names to keep the rest readable
+  $('body').innerHTML = s; $('body').setAttribute('viewBox', innerWidth <= 700 ? '162 20 494 530' : '0 20 656 530'); // a phone drops the chakra names to keep the rest readable
   $('bodyNote').textContent = `${B.source} ${B.verses}. ${B.what} ${B.note} The hollow circles mark the six chakras and the crown, for orientation: Muladhara at the base, then Svadhishthana, Manipura (navel), Anahata (heart), Vishuddha (throat) and Ajna (brow).`;
   const list = (t, a) => a.length ? `<h4>${t}</h4><ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
   const spans = st.vim.maha.filter(m => m.lord === k && m.end > st.c.jd).map(m => { const a = Math.max(0, (m.start - st.c.jd) / 365.2425), b = (m.end - st.c.jd) / 365.2425; return `ages ${Math.floor(a)} to ${Math.floor(b)}`; });
@@ -484,11 +503,11 @@ function drawPlot() {
   for (const [level, label] of LANES) {
     const ends = []; let dots = '';
     for (const p of P.filter(q => q.level === level).sort((a, b) => a.ratio - b.ratio)) { // houses of like strength stack instead of covering each other
-      let k = ends.findIndex(e => x(p.ratio) - e >= 44); if (k < 0) k = ends.length; ends[k] = x(p.ratio);
+      let k = ends.findIndex(e => x(p.ratio) - e >= 72); if (k < 0) k = ends.length; ends[k] = x(p.ratio);
       const [bg, fg] = levelTone(level);
-      dots += `<button type="button" class="pt" data-mh="${p.h}" style="left:${x(p.ratio).toFixed(1)}px;top:${24 + k * 44}px" title="House ${p.h}, ${SHORT[p.h]}: ${Math.round(p.ratio * 100)}% of the minimum" aria-label="House ${p.h}, ${SHORT[p.h]}: ${label.toLowerCase()}, strength ${Math.round(p.ratio * 100)}% of the minimum"><i style="background:${bg};color:${fg}">${p.h}</i></button>`;
+      dots += `<button type="button" class="pt" data-mh="${p.h}" style="left:${x(p.ratio).toFixed(1)}px;top:${22 + k * 56}px" title="House ${p.h}, ${SHORT[p.h]}: ${Math.round(p.ratio * 100)}% of the minimum" aria-label="House ${p.h}, ${SHORT[p.h]}: ${label.toLowerCase()}, strength ${Math.round(p.ratio * 100)}% of the minimum"><i style="background:${bg};color:${fg}">${p.h}</i><b>${SHORT[p.h]}${Math.abs(p.ratio - 1) < .08 ? ' ' + Math.round(p.ratio * 100) + '%' : ''}</b></button>`; // close to the line, the figure says which side
     }
-    s += `<div class="lane" style="height:${28 + Math.max(1, ends.length) * 44}px"><span>${label}</span>${dots}</div>`;
+    s += `<div class="lane" style="height:${26 + Math.max(1, ends.length) * 56}px">${level ? `<i class="tint" style="left:${x(1).toFixed(1)}px;background:${level > 0 ? '#f4c45a14' : '#ff6f9112'}"></i>` : ''}<span>${label}</span>${level === 3 ? '<span class="zone">supported and strong</span>' : level === -3 ? '<span class="zone">pressed, but strong</span>' : ''}${dots}</div>`;
   }
   const ticks = [.5, 1, 1.5, 2].filter(t => t > lo && t < hi);
   $('plot').innerHTML = `<div class="min" style="left:${x(1).toFixed(1)}px"></div>${s}${ticks.map(t => `<span class="ax" style="left:${x(t).toFixed(1)}px">${t * 100}%${t === 1 ? ' minimum' : ''}</span>`).join('')}<div class="ends"><span>← short of strength</span><span>stronger →</span></div>`;
@@ -620,7 +639,7 @@ function drawGyro() {
   const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
   const R = Math.min(w, h) * .4, cx = w / 2, cy = h / 2, P = st.c.P;
   const proj = v => { const [x, y, z] = rot(v); return [cx + x * R, cy - y * R, z]; };
-  const items = [];
+  const items = [], tags = [];
   const frames = [['lagna', 0, '#f4c45a'], ['chandra', 1, '#b9c7ff'], ['surya', 2, '#ff8a3d']];
   for (const [k, ri, col] of frames) {
     const [u, v] = NORM[k], at = a => [u[0] * Math.cos(a) + v[0] * Math.sin(a), u[1] * Math.cos(a) + v[1] * Math.sin(a), u[2] * Math.cos(a) + v[2] * Math.sin(a)];
@@ -630,7 +649,8 @@ function drawGyro() {
     }
     for (let hs = 0; hs < 12; hs++) {
       const p = proj(at(hs * Math.PI / 6)), q = proj(at(hs * Math.PI / 6).map(x => x * 1.06));
-      items.push({ z: p[2], d: () => { g.globalAlpha = .6; g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); if (hs === 0) { g.fillStyle = col; g.font = '600 14px Poppins,sans-serif'; g.fillText(`${['Lagna', 'Chandra', 'Surya'][ri]} 1`, q[0] + 4, q[1]); } } });
+      items.push({ z: p[2], d: () => { g.globalAlpha = .6; g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); } });
+      if (hs === 0) tags.push({ x: q[0] + 6, y: q[1], t: `${['Lagna', 'Chandra', 'Surya'][ri]} 1`, col });
     }
     const ref = st.sd.refs[ri].sign;
     for (const pk of J.ORDER) {
@@ -640,13 +660,16 @@ function drawGyro() {
         if (on) { g.setLineDash([5, 5]); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(p[0], p[1]); g.stroke(); g.setLineDash([]); }
         g.fillStyle = on ? '#4f6bff' : '#1c2470'; g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], on ? 15 : 11, 0, 7); g.fill(); g.stroke();
         g.fillStyle = '#fff'; g.font = `600 ${on ? 13 : 11}px Poppins,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(J.PL[pk].ab, p[0], p[1]); g.textAlign = 'start'; g.textBaseline = 'alphabetic';
-        if (on) { g.font = '600 13px Poppins,sans-serif'; g.fillStyle = col; g.fillText(`house ${J.house(ref, P[pk].sign)}`, p[0] + 18, p[1] + 4); }
       } });
+      if (on) tags.push({ x: p[0] + 19, y: p[1] + 4, t: `${FRAME_BY_REF[ri].name}: house ${J.house(ref, P[pk].sign)}`, col });
     }
   }
   items.push({ z: 0, d: () => { const gr = g.createRadialGradient(cx - R * .05, cy - R * .05, 2, cx, cy, R * .14); gr.addColorStop(0, '#9fc0ff'); gr.addColorStop(1, '#2f5bea'); g.globalAlpha = 1; g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, R * .12, 0, 7); g.fill(); } });
   items.sort((a, b) => a.z - b.z).forEach(i => i.d());
-  g.globalAlpha = 1;
+  // names go on last, moved apart so that none covers another
+  g.globalAlpha = 1; g.font = '600 13px Poppins,sans-serif'; g.lineJoin = 'round'; g.strokeStyle = '#0a0e2b'; g.lineWidth = 5;
+  for (const t of tags) { t.w = g.measureText(t.t).width; t.x = Math.min(t.x, w - t.w - 4); t.y = Math.max(14, Math.min(h - 6, t.y)); }
+  tags.sort((a, b) => a.y - b.y).forEach((t, i) => { for (const o of tags.slice(0, i)) if (t.x < o.x + o.w + 6 && o.x < t.x + t.w + 6 && t.y < o.y + 18) t.y = o.y + 18; g.strokeText(t.t, t.x, t.y); g.fillStyle = t.col; g.fillText(t.t, t.x, t.y); });
 }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function spin() { if (!G.drag && !reduce) G.yaw += .003; drawGyro(); G.raf = requestAnimationFrame(spin); }
