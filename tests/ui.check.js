@@ -17,7 +17,7 @@ function parseHeaders(txt) { // Cloudflare _headers: a path pattern line, then i
   }
   return rules;
 }
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.csv': 'text/csv', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.csv': 'text/csv', '.css': 'text/css', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json' };
 const checks = [];
 let failed = 0;
 const ok = (cond, msg) => { if (cond) console.log('ok  ', msg); else { failed++; console.log('FAIL', msg); } };
@@ -304,6 +304,24 @@ async function pickPlace(page, q) {
       ok(/Your chart in brief/.test(await page.textContent('#brief')), 'brief titled for your chart in My chart mode');
       ok(errors.length === 0, 'no page errors (learn) ' + errors.join(' | '));
       await ctx.close();
+    });
+    // the opening: its pictures load, its buttons lead past it, and a link to a mode skips it
+    for (const w of [390, 1280]) part(async () => {
+      const { ctx, page, errors } = await newPage(browser, base, w), top = () => page.evaluate(() => Math.round(document.getElementById('app').getBoundingClientRect().top));
+      await page.goto(base + 'index.html'); await page.waitForLoadState('load');
+      ok(await page.$$eval('.hero img, .brand img', a => a.every(i => i.complete && i.naturalWidth > 0)), `opening pictures load at ${w}px`);
+      const d = await page.evaluate(() => { const b = e => document.querySelector(e).getBoundingClientRect(), h = b('.hand'), w = b('#disc'), f = b('.scene .face'); return { n: document.querySelectorAll('#disc .o-planet').length, x: (w.left + w.width / 2 - f.left) / f.width * 1200, y: (w.top + w.height / 2 - f.top) / f.height * 680, spin: getComputedStyle(document.getElementById('disc')).animationName }; });
+      ok(d.n === 9 && Math.abs(d.x - 623) < 4 && Math.abs(d.y - 281) < 4 && d.spin === 'turn', `the chart turns on the fingertip at ${w}px (${d.x.toFixed(0)}, ${d.y.toFixed(0)})`);
+      const go = await page.evaluate(() => document.getElementById('goLearn').getBoundingClientRect().bottom);
+      ok(go < 900 && await page.evaluate(() => scrollY) === 0, `title and first button are on the first screen at ${w}px (${Math.round(go)})`);
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll in the opening at ${w}px`);
+      await page.click('#goLearn'); await page.waitForTimeout(1200);
+      ok(Math.abs(await top()) < 3 && await page.evaluate(() => document.body.dataset.mode) === 'learn', `Learn leads to the lesson at ${w}px (${await top()})`);
+      await page.evaluate(() => scrollTo(0, 0)); await page.click('#goMine'); await page.waitForTimeout(1200);
+      ok(Math.abs(await top()) < 3 && await page.evaluate(() => document.body.dataset.mode) === 'mychart', `Make my chart leads to the form at ${w}px (${await top()})`);
+      await page.goto('about:blank'); await page.goto(base + 'index.html#learn'); await page.waitForTimeout(400);
+      ok(Math.abs(await top()) < 3, `a link to a mode skips the opening at ${w}px (${await top()})`);
+      ok(errors.length === 0, 'no page errors (opening) ' + errors.join(' | ')); await ctx.close();
     });
     for (const w of [400, 700]) part(async () => {
       const p = await newPage(browser, base, w);

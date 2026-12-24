@@ -15,6 +15,10 @@ fonts/
   Latin, Latin Extended and Devanagari subsets in WOFF2, from the @fontsource/marcellus and
   @fontsource/poppins packages, unmodified.
 
+images/krishna.webp, images/krishna-hand.webp (also shown in images/social.jpg)
+  The portrait in the opening is an AI-generated picture, made for this project with GPT Image 2.6. The hand is cut out
+  of the same picture so that the wheel can turn behind the finger. The wheel itself is drawn by opening.js.
+
 vendor/tz-lookup.js
   tz-lookup 6.1.25 by Darkskyapp, released under CC0 1.0 (public domain dedication),
   https://github.com/darkskyapp/tz-lookup. Included unmodified.

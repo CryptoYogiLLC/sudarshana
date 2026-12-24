@@ -2,7 +2,7 @@
 // or if any tracked file is a symlink. Run in CI and locally: npm run check:paths
 const { execSync } = require('child_process');
 const ALLOWED = [
-  /^(index\.html|[a-z]+\.js)$/,
+  /^(index\.html|404\.html|[a-z]+\.js|worker\.mjs|site\.webmanifest|favicon\.ico)$/, /^images\/[\w-]+\.(png|jpg|webp|svg)$/,
   /^vendor\/[\w.-]+\.js$/, /^data\/[\w.-]+\.txt$/, /^fonts\/[\w.-]+\.(woff2|txt)$/,
   /^tests\/[\w.-]+\.js$/, /^tests\/fixtures\/[\w.-]+\.json$/,
   /^tools\/[\w.-]+\.(js|py|sh)$/,
