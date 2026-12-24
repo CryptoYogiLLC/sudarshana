@@ -143,3 +143,52 @@ test('story puts a house in words: agreement, meaning, and a reason for every po
     }
   }
 });
+
+const V = require('../vimshottari.js');
+const all = [B0, ...FX.map(f => f.b)].map(b => { const cc = J.chart(b), s = J.sudarshana(cc, OPT), bb = S.bhavabala(cc); return { cc, s, bb, d: R.delivery(cc, s, S.shadbala(cc), bb), v: V.periods(cc, { levels: 2 }) }; });
+
+test('lifeYears: every year has its house, colour side and period, and marks years both clocks share', () => {
+  for (const { cc, s, v } of all) {
+    const ys = R.lifeYears(cc, s, v, OPT), m = R.meter(s);
+    assert.equal(ys.length, 108);
+    ys.forEach((y, age) => {
+      const mid = cc.jd + (age + .5) * 365.2425, D = J.dasha(cc, mid);
+      assert.equal(y.age, age); assert.equal(y.yh, D.yh); assert.ok(Math.abs(y.start - D.start) < 1e-6);
+      const { support, pressure } = m[y.yh - 1], side = support >= 2 && support > pressure ? 'support' : pressure >= 2 && pressure > support ? 'pressure' : null;
+      assert.equal(y.side, side); const at = V.at(v, mid), last = v.maha[v.maha.length - 1].end;
+      assert.equal(y.lord, at ? at.maha : null);
+      const touched = y.lord ? R.periodLink(cc, s, y.lord, y.yh, OPT).frames.filter(f => f.ways.length).length : 0;
+      assert.equal(y.both, !!side && touched >= 2, `age ${age}`);
+      if (y.end <= last) assert.ok(Math.abs(y.parts.reduce((a, p) => a + p.width, 0) - 1) < 1e-6, 'the period strip fills the year');
+    });
+  }
+});
+
+test('yearStory says in words what the year ribbon shows', () => {
+  for (const { cc, s, d, v } of all) R.lifeYears(cc, s, v, OPT).forEach((y, age) => {
+    const t = R.yearStory(cc, s, d, v, age + .5, THEMES, OPT);
+    assert.equal(t.title, `Age ${age}: house ${y.yh}’s year`); assert.equal(t.both, y.both);
+    assert.ok(t.meaning.length > 30 && t.period.length > 40); if (y.lord && V.at(v, cc.jd + (age + .5) * 365.2425)) assert.ok(t.period.includes(J.PL[y.lord].en) && t.links.length >= 1);
+    assert.equal(/point to the same house/.test(t.together), y.both);
+    assert.ok(!/undefined|NaN|null/.test(JSON.stringify(Object.values(t).filter(x => x !== null))), JSON.stringify(t));
+  });
+  const t = R.yearStory(all[0].cc, all[0].s, all[0].d, all[0].v, 5.5, THEMES, OPT);
+  assert.match(t.meaning, /rivals/); assert.match(t.headline, /All three/);
+});
+
+test('strengthMap places every house once, in the zone its colour and strength say, in words', () => {
+  for (const { s, d, bb } of all) {
+    const M = R.strengthMap(s, d, bb, THEMES), m = R.meter(s);
+    assert.equal(M.points.length, 12);
+    assert.deepEqual(M.zones.flatMap(z => z.houses).sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    for (const p of M.points) {
+      assert.equal(p.ratio, bb[p.h - 1].ratio);
+      const { support, pressure } = m[p.h - 1];
+      assert.equal(p.level, support >= 2 && support > pressure ? support : pressure >= 2 && pressure > support ? -pressure : 0);
+      assert.equal(p.zone, p.level > 0 ? (p.ratio >= 1 ? 'carried' : 'promised') : p.level < 0 ? (p.ratio >= 1 ? 'sturdy' : 'care') : 'quiet');
+      assert.ok(M.zones.find(z => z.key === p.zone).houses.includes(p.h));
+      assert.ok(p.words.includes(`house ${p.h}`) || p.words.includes(`House ${p.h}`)); assert.ok(!/undefined|NaN/.test(p.words));
+      if (d[p.h - 1].note === 'strong agreement, weak delivery' && p.ratio >= 1) assert.match(p.words, /planets/); // says why a strong house still falls short
+    }
+  }
+});

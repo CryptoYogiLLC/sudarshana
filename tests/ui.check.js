@@ -147,7 +147,20 @@ async function pickPlace(page, q) {
       await page.fill('#when', '2026-12-20'); await page.dispatchEvent('#when', 'change');
       ok(/Jupiter–/.test(await page.textContent('#vimNow')), 'Vimshottari now reads Jupiter–: ' + (await page.textContent('#vimNow')).trim().slice(0, 80));
       ok((await page.$$('#vim .maha')).length === 8, 'eight mahadasha blocks within age 108 (Mars starts after it)');
-      ok((await page.$$('#cycle .cyc.wake')).length > 0, 'wake-up houses marked in the cycle strip');
+      const cells = await page.$$eval('#life .yr', b => b.map(x => x.textContent.trim().replace(/\s+/g, '')));
+      ok(cells.length === 108 && cells[5] === '5+3' && cells[17] === '17+3' && cells[0] === '0−3', 'the life ribbon has 108 years, coloured and signed by house: ' + cells.slice(0, 6));
+      ok((await page.$$('#life .yr.both')).length === 29, 'years when both clocks meet are marked');
+      await page.click('#life [data-age="6"]'); let yr = await page.textContent('#yearRead');
+      ok(/Age 6: house 7.s year, partner.*Both clocks meet/.test(await page.textContent('#lifeNow')) && /Age 6: house 7.s year/.test(yr) && /point to the same house/.test(yr) && /The second clock/.test(yr), 'a year explains itself in words');
+      await page.click('#yearRead summary >> nth=0'); await page.keyboard.press('Tab');
+      await page.focus('#life [data-age="6"]'); await page.keyboard.press('ArrowDown'); yr = await page.textContent('#yearRead');
+      ok(/Age 18: house 7/.test(yr) && await page.evaluate(() => document.activeElement.dataset.age === '18' && document.querySelector('#yearRead details').open), 'arrow keys move by cycle and opened explanations stay open');
+      ok((await page.$$('#plot .pt')).length === 12 && (await page.$$('#mapRead details')).length === 12, 'the strength map places all twelve houses, each with words');
+      const hit = await page.$$eval('#plot .pt', b => b.filter(x => { const r = x.getBoundingClientRect(); return b.some(y => { const q = y.getBoundingClientRect(); return y !== x && Math.abs(q.x - r.x) < 43 && Math.abs(q.y - r.y) < 43; }); }).length);
+      ok(hit === 0, 'no two houses cover each other on the map');
+      await page.click('#plot [data-mh="3"]');
+      ok(await page.$eval('#mapRead [data-mh="3"]', d => d.open && /Two of the three.*102%/.test(d.textContent)), 'a house on the map opens its explanation');
+      await page.click('#mapRead [data-open="3"]'); ok(/House 3: Courage/.test(await page.textContent('#house')), 'and leads back to the wheel');
       ok(/period/i.test(await page.textContent('#yearRead')), 'year reading links the running periods');
       ok(await page.isHidden('#sensNote'), 'no sensitivity note for the sample (ascendant 11°)');
       ok(errors.length === 0, 'no page errors (explorer) ' + errors.join(' | '));
@@ -253,6 +266,17 @@ async function pickPlace(page, q) {
       await page.click('#pracAgain'); ok(/question 1 of 6/.test(await L()), 'another round starts');
       // simple and detailed views of My chart
       await go('mychart');
+      // the picture: private unless asked
+      const alt = async () => { await page.waitForTimeout(400); return page.getAttribute('#picImg', 'alt'); };
+      await page.click('#picOpen'); let words = await alt();
+      ok(/Clearest strengths|No house has/.test(words) && !/Saved|1990|06:30|13\.0|year \d|This year/.test(words), 'the picture leaves out name, birth details and the running year');
+      ok(/not on this picture/.test(await page.textContent('#picNote')) && await page.evaluate(() => document.getElementById('picImg').naturalWidth === 1200), 'and says so');
+      await page.check('#picName'); await page.check('#picBirth'); words = await alt();
+      ok(/Saved/.test(words) && /1990-05-01, 06:30/.test(words) && /share it with care/.test(await page.textContent('#picNote')), 'ticking the boxes adds them, with a caution');
+      const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#picSave')]);
+      ok(dl.suggestedFilename() === 'sudarshana-chart.png', 'the picture saves under a plain file name');
+      await page.click('#picClose'); await page.click('#picOpen'); words = await alt();
+      ok(!/Saved|1990/.test(words), 'opening it again starts private'); await page.click('#picClose');
       ok(await page.isVisible('#themes #theme') && await page.isVisible('#wheel-sec #wheel'), 'both wheels return to their places in My chart');
       ok(await page.isHidden('#strength') && await page.isHidden('#convergence') && await page.isVisible('#timing'), 'simple view hides the tables');
       await page.click('#viewDetailed');

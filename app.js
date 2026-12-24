@@ -40,6 +40,7 @@ function recompute() {
   st.sb = S.shadbala(inp); st.bb = S.bhavabala(inp); st.sth = S.sthana(inp); st.kal = S.kala(inp);
   st.meter = J.read.meter(st.sd); st.deliv = J.read.delivery(st.c, st.sd, st.sb, st.bb);
   st.vim = J.vim.periods(st.c, { levels: 2 });
+  st.life = J.read.lifeYears(st.c, st.sd, st.vim, st.opt); st.map = J.read.strengthMap(st.sd, st.deliv, st.bb, HOUSES);
   st.sens = J.read.sensitivity(birthB(st.birth), st.opt);
   const now = J.dateToJd(new Date());
   st.future = st.c.jd > now;
@@ -358,6 +359,23 @@ function renderVim(jdAt) {
   $('vimNow').innerHTML = now ? `<b>${PN(now.maha)}–${PN(now.antar)}</b> at this date: ${PN(now.maha)} mahadasha ${fmtDate(m.start)} – ${fmtDate(m.end)}, ${PN(now.antar)} antardasha ${fmtDate(a.start)} – ${fmtDate(a.end)}. <span class="mute">At birth ${by} years ${bm} months of the ${PN(bal.lord)} period remained. Years of ${J.vim.YEAR_DAYS} days.</span>` : 'Outside the 120-year cycle.';
   return now;
 }
+/* Every year of life as twelve-year rows. Colour, sign and dot are explained in words beside it by yearStory(). */
+const mark = (side, n) => side ? `${side === 'support' ? '+' : '−'}${n}` : '·';
+const tone = (side, n) => AGREE[side ? (side === 'support' ? 's' : 'p') + n : 'n'];
+function renderLife() {
+  const Y = st.life; let alt = 0, last = null, s = `<div class="r hd" aria-hidden="true">${SHORT.slice(1).map((x, i) => `<span><b>${i + 1}</b><span>${x}</span></span>`).join('')}</div>`;
+  for (let row = 0; row < 9; row++) {
+    const ys = Y.slice(row * 12, row * 12 + 12), runs = [];
+    for (const y of ys) { let left = 1; for (const p of y.parts) { left -= p.width; const r = runs[runs.length - 1]; if (r && r.lord === p.lord) r.w += p.width; else runs.push({ lord: p.lord, w: p.width }); } if (left > 1e-6) runs.push({ lord: null, w: left }); }
+    s += `<div class="r">${ys.map(y => { const [bg, fg, words] = tone(y.side, y.n); return `<button type="button" class="yr${y.both ? ' both' : ''}" data-age="${y.age}" tabindex="-1" style="background:${bg};color:${fg}" aria-label="Age ${y.age}, house ${y.yh}, ${SHORT[y.yh]}: ${words}${y.both ? '; both clocks meet' : ''}">${y.age}<span>${mark(y.side, y.n)}</span></button>`; }).join('')}
+      <div class="lords">${runs.map(r => { if (r.lord !== last) { alt ^= 1; last = r.lord; } return `<i class="${r.lord ? alt ? 'alt' : '' : 'off'}" style="flex:${r.w.toFixed(4)} 1 0" ${r.lord ? `title="${PN(r.lord)} period"` : ''}>${r.lord ? r.w > 2.5 ? PN(r.lord) : r.w > .8 ? J.PL[r.lord].ab : '' : ''}</i>`; }).join('')}</div></div>`;
+  }
+  $('life').innerHTML = s;
+}
+function markLife() {
+  const a = Math.min(107, Math.floor(st.age + 1e-6)), now = st.ageNow == null ? -1 : Math.floor(st.ageNow);
+  for (const b of $('life').querySelectorAll('.yr')) { const n = +b.dataset.age, on = n === a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.tabIndex = on ? 0 : -1; b.classList.toggle('nowyr', n === now); }
+}
 function renderTiming() {
   $('timingMsg').hidden = !st.future; $('timingBody').hidden = st.future;
   if (st.future) { $('timingMsg').textContent = 'This birth date is in the future, so no years have run yet. The 12-year cycle and the planetary periods start at the birth moment; come back once it has passed, or check the date.'; return; }
@@ -369,14 +387,15 @@ function renderTiming() {
   const pct = (a, b) => Math.max(0, Math.min(100, (st.c.jd + st.age * 365.2425 - a) / (b - a) * 100));
   const rows = [['Year', D.yh, D.start, D.end, `Year ${D.yearNo}, cycle ${D.cycle}`], ['Month', D.mh, D.mStart, D.mEnd, ''], ['2½ days', D.ph, D.pStart, D.pEnd, '']];
   $('steps').innerHTML = rows.map(([n, hh, a, b, x]) => `<div class="step"><div><b style="font-size:20px">House ${hh}</b><div class="small mute">${n}</div></div><div><div class="t"><i style="width:${pct(a, b).toFixed(1)}%"></i></div><div class="small mute">${fmtDate(a)} – ${fmtDate(b)}${x ? ' · ' + x : ''}</div></div></div>`).join('');
-  $('cycle').innerHTML = st.sd.houses.map(x => {
-    const sum = x.per.reduce((a, b) => a + b.score, 0), m = st.meter[x.h - 1], wk = m.support >= 2 || m.pressure >= 2;
-    const n = Math.max(m.support, m.pressure), wl = wk ? (m.support >= m.pressure ? `wakes: ${m.support} of 3 frames support` : `wakes: ${m.pressure} of 3 frames under pressure`) : '';
-    return `<button class="cyc${x.h === D.yh ? ' on' : ''}${wk ? ' wake' : ''}" data-yh="${x.h}" style="${cellStyle(sum / 2)}" aria-label="House ${x.h}, years ${x.h}, ${x.h + 12}, ${x.h + 24}${wk ? ', ' + wl : ''}"><b>${x.h}</b>yr ${x.h}, ${x.h + 12}…${wk ? `<span class="w">wakes ${n}/3</span>` : ''}</button>`;
-  }).join('');
+  markLife();
   const jdAt = st.c.jd + st.age * 365.2425 + 1e-6, vnow = renderVim(jdAt);
   // year reading: the dasha sign treated as the 1st house in each frame
-  let r = `<h3>Year ${D.yearNo}: house ${D.yh} becomes the 1st</h3><p class="mute">${HOUSES[D.yh]}. Each frame starts the count from a different sign this year.</p>`;
+  const t = J.read.yearStory(st.c, st.sd, st.deliv, st.vim, Math.min(107.99, st.age + 1e-6), HOUSES, st.opt);
+  $('lifeNow').innerHTML = `<b>${t.title}, ${esc(SHORT[t.yh].toLowerCase())}.</b> ${esc(t.headline)}${t.both ? ' Both clocks meet.' : ''}`;
+  let r = `<h3>${t.title}</h3><p class="mute" style="margin:4px 0 0">${t.theme} · year ${t.yearNo} of life</p><p class="mean">${esc(t.meaning)}</p><p>${esc(t.headline)}</p>
+   <p><b>The second clock.</b> ${esc(t.period)} ${esc(t.together)}</p>
+   ${t.links.length ? `<details class="more"><summary>How these planets connect to house ${t.yh}</summary>${t.links.map(x => `<p>${esc(x)}</p>`).join('')}</details>` : ''}
+   <details class="more"><summary>This year in the three rings</summary><h4 style="margin:8px 0 0">House ${D.yh} becomes the 1st</h4><p class="mute">${HOUSES[D.yh]}. Each frame starts the count from a different sign this year.</p>`;
   r += frameCards((F, ri) => {
     const s = (refSign(ri) + D.yh - 1) % 12, sc = J.scoreHouse(st.c, st.sd.nat, s, 1, st.opt), occ = J.ORDER.filter(k => st.c.P[k].sign === s);
     return `<strong>${F.name}</strong><b>${SN(s)}</b><span>${occ.length ? occ.map(k => J.PL[k].ab).join(' ') : 'empty'}</span><span class="${sc.score > 0 ? 'pos' : sc.score < 0 ? 'neg' : ''}">As the year's 1st: ${sc.score > 0 ? '+' : ''}${sc.score}</span>`;
@@ -385,8 +404,116 @@ function renderTiming() {
   const mt = st.meter[D.yh - 1];
   r += `<p>House ${D.yh} scores ${sum > 0 ? '+' : ''}${sum} across the three frames in the birth chart (agreement: ${esc(mt.label)}). ${mt.support >= 2 ? 'This is a year when a theme the frames agree on wakes up.' : mt.pressure >= 2 ? 'This is a year when a pressure the frames agree on wakes up.' : 'The frames do not agree strongly about this house.'}</p>`;
   if (vnow) r += `<p class="small"><b>Running periods.</b> ${esc(linkText(vnow.maha, D.yh))}. ${vnow.antar !== vnow.maha ? esc(linkText(vnow.antar, D.yh)) + '.' : ''} A year's house and a period lord that touches it point at the same theme; transits are also read alongside.</p>`;
-  $('yearRead').innerHTML = r;
+  const was = [...$('yearRead').querySelectorAll('details')].map(d => d.open); // what the reader opened stays open from year to year
+  $('yearRead').innerHTML = r + '</details>';
+  $('yearRead').querySelectorAll('details').forEach((d, i) => { d.open = !!was[i]; });
 }
+
+/* ---------- agreement against strength ---------- */
+const LANES = [[3, 'All three support'], [2, 'Two support'], [0, 'No strong lean'], [-2, 'Two press'], [-3, 'All three press']];
+const levelTone = l => tone(l > 0 ? 'support' : l < 0 ? 'pressure' : null, Math.abs(l));
+function drawPlot() {
+  const P = st.map.points, W = $('plot').clientWidth; if (!W) return;
+  const lo = Math.min(.5, ...P.map(p => p.ratio)) - .06, hi = Math.max(1.4, ...P.map(p => p.ratio)) + .06, x = r => 22 + (r - lo) / (hi - lo) * (W - 44);
+  let s = '';
+  for (const [level, label] of LANES) {
+    const ends = []; let dots = '';
+    for (const p of P.filter(q => q.level === level).sort((a, b) => a.ratio - b.ratio)) { // houses of like strength stack instead of covering each other
+      let k = ends.findIndex(e => x(p.ratio) - e >= 44); if (k < 0) k = ends.length; ends[k] = x(p.ratio);
+      const [bg, fg] = levelTone(level);
+      dots += `<button type="button" class="pt" data-mh="${p.h}" style="left:${x(p.ratio).toFixed(1)}px;top:${24 + k * 44}px" title="House ${p.h}, ${SHORT[p.h]}: ${Math.round(p.ratio * 100)}% of the minimum" aria-label="House ${p.h}, ${SHORT[p.h]}: ${label.toLowerCase()}, strength ${Math.round(p.ratio * 100)}% of the minimum"><i style="background:${bg};color:${fg}">${p.h}</i></button>`;
+    }
+    s += `<div class="lane" style="height:${28 + Math.max(1, ends.length) * 44}px"><span>${label}</span>${dots}</div>`;
+  }
+  const ticks = [.5, 1, 1.5, 2].filter(t => t > lo && t < hi);
+  $('plot').innerHTML = `<div class="min" style="left:${x(1).toFixed(1)}px"></div>${s}${ticks.map(t => `<span class="ax" style="left:${x(t).toFixed(1)}px">${t * 100}%${t === 1 ? ' minimum' : ''}</span>`).join('')}<div class="ends"><span>← short of strength</span><span>stronger →</span></div>`;
+  markPlot();
+}
+function markPlot() { for (const b of $('plot').querySelectorAll('.pt')) { const on = +b.dataset.mh === st.mapHouse; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); } }
+function renderMap() {
+  st.mapHouse = null;
+  $('mapRead').innerHTML = st.map.zones.filter(z => z.houses.length).map(z => `<h3>${z.title}</h3><p class="mute">${z.text}</p>${z.houses.map(h => {
+    const p = st.map.points[h - 1], [bg, fg] = levelTone(p.level);
+    return `<details data-mh="${h}"><summary><span class="key" style="background:${bg};color:${fg}">${h}</span>${SHORT[h]}</summary><p>${esc(p.words)}</p><p><button type="button" class="hlink" data-open="${h}">Show house ${h} on the wheel</button></p></details>`;
+  }).join('')}`).join('');
+  drawPlot();
+}
+new ResizeObserver(() => drawPlot()).observe($('plot'));
+$('plot').addEventListener('click', e => {
+  const b = e.target.closest('[data-mh]'); if (!b) return;
+  st.mapHouse = +b.dataset.mh; markPlot();
+  for (const d of $('mapRead').querySelectorAll('details')) d.open = +d.dataset.mh === st.mapHouse;
+  $('mapRead').querySelector(`details[data-mh="${st.mapHouse}"]`).scrollIntoView({ block: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+});
+$('mapRead').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (o) { pickHouse(+o.dataset.open, null, () => $('houseH').focus({ preventScroll: true })); $('themes').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); return; }
+  const d = e.target.closest('details'); if (d && e.target.closest('summary')) { st.mapHouse = d.open ? null : +d.dataset.mh; markPlot(); }
+});
+
+/* ---------- a picture to save or print ----------
+   Drawn on a canvas in the page: nothing is sent anywhere. The name and birth details stay out unless they are ticked, and
+   the running year always stays out, since it would give away the age. */
+function drawPicture({ name, birth, light }) {
+  const W = 1200, cv = document.createElement('canvas'), g = cv.getContext('2d'), said = [];
+  const ink = light ? '#14183a' : '#eef0ff', mute = light ? '#4d5480' : '#a7aed6', bg = light ? '#ffffff' : '#0a0e2b';
+  const col = light ? { s3: ['#d2b86d', '#1d1600'], s2: ['#efe4c0', '#1d1600'], p3: ['#d96283', '#2a0010'], p2: ['#f3cbd7', '#2a0010'], n: ['#eceef8', '#14183a'] } : AGREE;
+  const text = (t, x, y, size, o = {}) => { g.font = `${o.w || 400} ${size}px ${o.serif ? 'Marcellus, Georgia, serif' : 'Poppins, system-ui, sans-serif'}`; g.fillStyle = o.c || ink; g.textAlign = o.a || 'center'; g.fillText(t, x, y); if (!o.quiet) said.push(t); };
+  const para = (t, x, y, size, width) => { // wraps, returns the next y
+    g.font = `400 ${size}px Poppins, system-ui, sans-serif`; let line = '', at = y;
+    for (const w of t.split(' ')) { if (g.measureText(line + w).width > width && line) { text(line.trim(), x, at, size, { a: 'left' }); at += size * 1.5; line = ''; } line += w + ' '; }
+    text(line.trim(), x, at, size, { a: 'left' }); return at + size * 1.5;
+  };
+  const lines = J.read.briefText(J.read.brief(st.meter, st.deliv, null), HOUSES).map(l => l.replace(/\[\[(\d+)\]\]/g, '$1'));
+  const paint = () => {
+    said.length = 0; g.fillStyle = bg; g.fillRect(0, 0, W, cv.height);
+    text(name ? st.rec.name : ofSample() ? 'Sample chart' : 'Sudarshana Chakra', W / 2, 90, 58, { serif: true });
+    let y = 142;
+    if (birth) { const b = st.birth, p = st.rec && st.rec.place; text(`${b.date}, ${b.time} (UTC${b.tz >= 0 ? '+' : ''}${b.tz}), ${p ? `${p.name}, ${p.cc}` : `${(+b.lat).toFixed(2)}°, ${(+b.lon).toFixed(2)}°`}`, W / 2, y, 26, { c: mute }); y += 42; }
+    text(`Lagna ${SN(st.c.lagna)}  ·  Chandra ${SN(st.c.P.mo.sign)}  ·  Surya ${SN(st.c.P.su.sign)}`, W / 2, y, 28);
+    g.save(); g.translate(W / 2, y + 480);
+    for (let h = 1; h <= 12; h++) {
+      const [fill, on] = col[agreeOf(h)], [x, yy] = pt(295, h * 30 - 15);
+      g.fillStyle = fill; g.strokeStyle = bg; g.lineWidth = 5; const path = new Path2D(wedge(h - 1, 150, 420)); g.fill(path); g.stroke(path);
+      text(String(h), x - 24, yy - 27, 34, { c: on, w: 600, quiet: true });
+      g.save(); g.translate(x, yy - 62); g.scale(1.85, 1.85); g.strokeStyle = on; g.lineWidth = 1.7; g.lineCap = g.lineJoin = 'round'; g.stroke(new Path2D(ICON[h])); g.restore();
+      text(SHORT[h], x, yy + 16, 31, { c: on, w: 500, quiet: true });
+      st.sd.houses[h - 1].per.forEach((p, i) => text(p.score > 0 ? '+' : p.score < 0 ? '−' : '·', x + (i - 1) * 30, yy + 53, 30, { c: on, w: 600, quiet: true }));
+    }
+    text('Twelve houses,', 0, -8, 28, { serif: true, quiet: true }); text('counted three ways', 0, 28, 28, { serif: true, quiet: true });
+    g.restore(); y += 950;
+    const key = [['s3', 'All three support'], ['s2', 'Two support'], ['p3', 'All three press'], ['p2', 'Two press'], ['n', 'No agreement']]; let x = 70;
+    for (const [k, t] of key) { g.fillStyle = col[k][0]; g.fillRect(x, y - 19, 24, 24); if (k === 'n') { g.strokeStyle = mute; g.lineWidth = 1; g.strokeRect(x, y - 19, 24, 24); } text(t, x + 34, y, 22, { a: 'left' }); x += 34 + g.measureText(t).width + 30; }
+    y = para('Each slice is an area of life. The three marks show the count from the Lagna, the Moon and the Sun: + supports, − presses, · neither.', 70, y + 56, 22, W - 140) + 18;
+    for (const l of lines) y = para(l, 70, y, 26, W - 140) + 10;
+    text('Where the classical method puts its weight, not a prediction.', 70, y + 16, 22, { c: mute, a: 'left' });
+    return y + 60;
+  };
+  cv.width = W; cv.height = 10; cv.height = Math.ceil(paint()); paint();
+  return { cv, words: said.join(' ') };
+}
+let picture = null;
+async function renderPicture() {
+  await Promise.all(['400 20px Poppins', '500 20px Poppins', '600 20px Poppins', '400 20px Marcellus'].map(x => document.fonts.load(x))).catch(() => {});
+  picture = drawPicture({ name: !!st.rec && $('picName').checked, birth: $('picBirth').checked, light: $('picLight').checked });
+  const url = picture.cv.toDataURL('image/png');
+  $('picImg').src = url; $('picImg').alt = `Chart picture. ${picture.words}`; $('picSave').href = url;
+  $('picNote').textContent = `${$('picBirth').checked ? 'The birth date, time and place are on this picture, so share it with care.' : 'The birth date, time and place are not on this picture.'} It does show the signs and houses. It is made on this device and sent nowhere.`;
+}
+const picFile = () => new Promise(r => picture.cv.toBlob(b => r(new File([b], 'sudarshana-chart.png', { type: 'image/png' })), 'image/png'));
+$('picOpen').addEventListener('click', () => {
+  for (const id of ['picName', 'picBirth', 'picLight']) $(id).checked = false; // private again each time
+  $('picNameL').hidden = !st.rec; $('picTitle').textContent = ofSample() ? 'The sample chart as a picture' : 'Your chart as a picture';
+  $('picShare').hidden = !(navigator.canShare && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] }));
+  $('pic').showModal(); renderPicture();
+});
+$('picClose').addEventListener('click', () => $('pic').close());
+$('pic').addEventListener('change', renderPicture);
+$('picShare').addEventListener('click', async () => { try { await navigator.share({ files: [await picFile()] }); } catch (e) { /* closed without sharing */ } });
+$('picPrint').addEventListener('click', async () => {
+  const im = new Image(); im.id = 'printPic'; im.alt = ''; im.src = $('picImg').src; await im.decode(); document.body.append(im); document.body.classList.add('printing');
+  addEventListener('afterprint', () => { document.body.classList.remove('printing'); im.remove(); }, { once: true });
+  print();
+});
 
 /* ---------- strength ---------- */
 const PARTS = [['sthana', 'Position', 'sthana'], ['dig', 'Direction', 'dig'], ['kala', 'Time', 'kala'], ['chesta', 'Motion', 'chesta'], ['naisargika', 'Natural', 'naisargika'], ['drik', 'Aspects', 'drik']];
@@ -462,7 +589,7 @@ function renderGyroPick() {
 }
 
 /* ---------- all ---------- */
-function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderBrief(); renderTheme(); renderHouse(); renderConv(); renderTiming(); renderBala(); renderGyroPick(); drawGyro(); }
+function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderBrief(); renderTheme(); renderHouse(); renderConv(); renderLife(); renderTiming(); renderMap(); renderBala(); renderGyroPick(); drawGyro(); }
 
 /* ---------- events ---------- */
 function choose(el) {
@@ -491,7 +618,13 @@ function setAge(a) { st.age = Math.max(0, Math.min(108, a)); st.ageTouched = tru
 $('age').addEventListener('input', e => { if (!st.dashaOn) { st.dashaOn = true; $('tDasha').setAttribute('aria-pressed', true); } setAge(+e.target.value); });
 $('when').addEventListener('change', e => { if (!e.target.value) return; const [y, m, d] = e.target.value.split('-').map(Number); setAge((J.dateToJd(new Date(y, m - 1, d, 12)) - st.c.jd) / 365.2425); });
 $('today').addEventListener('click', () => { st.ageTouched = false; setAge((J.dateToJd(new Date()) - st.c.jd) / 365.2425); st.ageTouched = false; });
-$('cycle').addEventListener('click', e => { const b = e.target.closest('[data-yh]'); if (!b) return; const yh = +b.dataset.yh, cur = Math.floor(st.age / 12) * 12; setAge(cur + yh - 1 + .5); if (!st.dashaOn) $('tDasha').click(); });
+$('life').addEventListener('click', e => { const b = e.target.closest('[data-age]'); if (b) goYear(+b.dataset.age); });
+$('life').addEventListener('keydown', e => {
+  const d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 12, ArrowUp: -12 }[e.key], b = e.target.closest('[data-age]'); if (!d || !b) return;
+  e.preventDefault(); const n = +b.dataset.age + d; if (n < 0 || n > 107) return;
+  goYear(n); $('life').querySelector(`[data-age="${n}"]`).focus();
+});
+function goYear(n) { if (!st.dashaOn) $('tDasha').click(); setAge(n + .5); }
 $('play').addEventListener('click', () => {
   if (st.playing) { clearInterval(st.playing); st.playing = null; $('play').setAttribute('aria-pressed', false); $('play').textContent = 'Play the years'; syncClock(); return; }
   if (!st.dashaOn) $('tDasha').click();
@@ -546,7 +679,7 @@ function setView(v) {
 $('viewSimple').addEventListener('click', () => setView('simple'));
 $('viewDetailed').addEventListener('click', () => setView('detailed'));
 $('moreBtn').addEventListener('click', () => { setView('detailed'); $('frames').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
-const SECTIONS = ['themes', 'wheel-sec', 'frames', 'convergence', 'timing', 'strength'];
+const SECTIONS = ['themes', 'wheel-sec', 'frames', 'convergence', 'timing', 'map', 'strength'];
 function showHashSection() { // a link straight to a section opens the view that has it
   const id = location.hash.slice(1);
   if (id === 'method') $('methodBox').open = true;

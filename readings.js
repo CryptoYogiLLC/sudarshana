@@ -167,6 +167,63 @@
       frames: x.per.map((f, i) => ({ frame: FRAMES[i], sign: f.sign, score: f.score, reasons: f.items.map(it => ({ k: it.k, type: it.type, v: it.v, ...reason(it, h) })) })) };
   }
 
-  const api = { meter, delivery, wakes, periodLink, sensitivity, brief, briefText, story };
+  /* The life in years: one entry per year of age, with the house that year belongs to, which way the frames lean on it, the
+     Vimshottari period running through it, and whether both clocks meet: the frames agree about the house and the lord of
+     the long period touches it (sits in it, looks at it or rules it) from at least two of the three starting points. */
+  const YEAR_DAYS = 365.2425;
+  const lean = m => m.support >= 2 && m.support > m.pressure ? ['support', m.support] : m.pressure >= 2 && m.pressure > m.support ? ['pressure', m.pressure] : [null, Math.max(m.support, m.pressure)];
+  const lordAt = (v, jd) => v.maha.find(x => x.start <= jd && jd < x.end);
+  const touches = (c, sd, lord, yh, opt) => periodLink(c, sd, lord, yh, opt).frames.filter(f => f.ways.length);
+  function lifeYears(c, sd, vim, opt = {}, n = 108) {
+    const m = meter(sd), out = [], link = {};
+    for (let age = 0; age < n; age++) {
+      const start = c.jd + age * YEAR_DAYS, end = start + YEAR_DAYS, yh = age % 12 + 1, [side, k] = lean(m[yh - 1]), lord = (lordAt(vim, (start + end) / 2) || {}).lord || null; // null once the 120-year cycle has run out
+      const key = lord + yh; if (!(key in link)) link[key] = lord ? touches(c, sd, lord, yh, opt).length : 0;
+      const parts = vim.maha.filter(x => x.start < end && x.end > start).map(x => ({ lord: x.lord, width: (Math.min(x.end, end) - Math.max(x.start, start)) / YEAR_DAYS }));
+      out.push({ age, yh, start, end, side, n: k, lord, parts, both: !!side && link[key] >= 2 });
+    }
+    return out;
+  }
+
+  const FROM = { lagna: 'the Lagna', chandra: 'the Moon', surya: 'the Sun' };
+  const DOES = { occupies: 'sits in this house', aspects: 'looks at this house', rules: 'rules this house' };
+  const the = k => (k === 'su' || k === 'mo' ? 'the ' : '') + name(k), The = k => the(k)[0].toUpperCase() + the(k).slice(1);
+  function yearStory(c, sd, deliv, vim, age, themes, opt = {}) {
+    const y = Math.floor(age), yh = y % 12 + 1, jd = c.jd + age * YEAR_DAYS, s = story(sd, deliv, yh, themes);
+    const mid = c.jd + (y + .5) * YEAR_DAYS, big = lordAt(vim, mid), now = lordAt(vim, jd), sub = now && (now.antar.find(x => x.start <= jd && jd < x.end) || now.antar[8]);
+    const say = lord => {
+      const t = touches(c, sd, lord, yh, opt);
+      return t.length ? `${The(lord)}: ${andList(t.map(f => `counted from ${FROM[f.frame]} it ${andList(f.ways.map(w => DOES[w]))}`))}.`
+        : `${The(lord)} does not sit in this house, look at it or rule it from any of the three starting points.`;
+    };
+    // the planetary period may have ended: the cycle is 120 years and part of it had passed at birth
+    const both = !!(s.side && big) && touches(c, sd, big.lord, yh, opt).length >= 2;
+    return { age: y, yearNo: y + 1, yh, title: `Age ${y}: house ${yh}’s year`, theme: themes[yh], side: s.side, headline: s.headline, meaning: s.meaning, both, lord: big ? big.lord : null,
+      period: !big || !now ? 'The 120-year cycle of planetary periods has run its full course by the end of this year, so only the house counts here.' : `${The(big.lord)} leads the long planetary period for most of this year.${now.lord !== big.lord ? ` On the chosen date it is ${the(now.lord)}’s.` : ''} The shorter period inside it on the chosen date is ${the(sub.lord)}’s.`,
+      together: both ? 'The two clocks point to the same house this year, so its theme is more to the fore than in other years like it.'
+        : s.side ? 'The planetary period does not press the same point strongly, so take this as one of the house’s ordinary turns.' : 'With no agreement about this house, the year has no strong theme of its own.',
+      links: big && now ? [...new Set([big.lord, now.lord, sub.lord])].map(say) : [] };
+  }
+
+  /* Agreement against strength. Level is how many frames agree (minus for pressure); ratio is Bhavabala over its minimum. */
+  const ZONES = [
+    { key: 'carried', title: 'Supported and strong', text: 'The counts favour these areas and the house has the strength to follow through. They come most naturally.' },
+    { key: 'promised', title: 'Supported, short of strength', text: 'The promise is there, but the house is below its classical minimum. Results may take more time or effort.' },
+    { key: 'sturdy', title: 'Under pressure, but strong', text: 'The counts press on these areas, yet the house has strength to meet it. Demanding, and able to cope.' },
+    { key: 'care', title: 'Under pressure and short of strength', text: 'Both signs ask for care here. The classical advice is patience and preparation, not alarm.' },
+    { key: 'quiet', title: 'No strong lean', text: 'The counts do not agree, so these areas have no marked theme, whatever their strength.' },
+  ];
+  function strengthMap(sd, deliv, bb, themes) {
+    const points = meter(sd).map((m, i) => {
+      const [side, k] = lean(m), h = m.h, ratio = bb[i].ratio, ok = ratio >= 1, level = side === 'support' ? k : side ? -k : 0;
+      const zone = level > 0 ? (ok ? 'carried' : 'promised') : level < 0 ? (ok ? 'sturdy' : 'care') : 'quiet';
+      const count = !side ? 'The three starting points do not agree about' : `${k === 3 ? 'All three' : 'Two of the three'} starting points ${side === 'support' ? 'support' : 'put pressure on'}`;
+      const planets = ok && deliv[i].note === 'strong agreement, weak delivery' ? ' The house itself is strong enough, but the planets carrying it are all below their own minimums, so it may still show less fully.' : '';
+      return { h, level, ratio, zone, words: `${count} house ${h} (${themes[h].toLowerCase()}). Its strength is ${Math.round(ratio * 100)}% of the classical minimum, ${ok ? 'so it has what it needs' : 'so it is short of what it needs'}.${planets}` };
+    });
+    return { points, zones: ZONES.map(z => ({ ...z, houses: points.filter(p => p.zone === z.key).map(p => p.h) })) };
+  }
+
+  const api = { meter, delivery, wakes, periodLink, sensitivity, brief, briefText, story, lifeYears, yearStory, strengthMap };
   if (typeof module !== 'undefined') module.exports = api; else root.Jy = Object.assign(root.Jy || {}, { read: api });
 })(this);

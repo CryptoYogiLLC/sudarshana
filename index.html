@@ -85,11 +85,6 @@ th{font-weight:500;color:var(--mute);font-size:14px}
 .steps{display:grid;gap:12px;margin:14px 0}
 .step{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center}
 .step .t{height:12px;border-radius:7px;background:#ffffff12;overflow:hidden}.step .t i{display:block;height:100%;background:var(--lagna)}
-.cycle{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:16px 0}
-@media(max-width:700px){.cycle{grid-template-columns:repeat(6,minmax(0,1fr))}}
-.cyc{border-radius:10px;padding:8px 4px;text-align:center;font-size:13px;border:1px solid #ffffff18;cursor:pointer;min-height:44px}
-.cyc b{display:block;font-size:20px;font-family:Marcellus,serif}
-.cyc.on{outline:3px solid var(--ink)}
 input[type=range]{width:100%;padding:0;accent-color:var(--lagna)}
 form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
 label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
@@ -134,8 +129,28 @@ button.term:hover{background:none;color:var(--lagna)}
 .bhava .t i{display:block;height:100%;border-radius:6px;background:var(--lagna)}
 .bhava .t i.low{background:#a7aed6}
 .bhava .t u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);text-decoration:none}
-.cyc.wake{box-shadow:inset 0 -4px 0 var(--ink)}
-.cyc .w{display:block;font-size:11px;letter-spacing:.04em}
+.life{display:grid;gap:8px;margin:16px 0 10px}
+.life .r{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:2px}
+.life .hd span{text-align:center;font-size:11px;color:var(--mute);overflow:hidden;line-height:1.25}.life .hd b{display:block;font-size:14px;color:var(--ink);font-weight:500}
+.yr{position:relative;min-height:44px;min-width:0;padding:3px 0;border:0;border-radius:5px;font-size:14px;line-height:1.2;text-align:center}.yr span{display:block;font-size:11px;font-weight:600}
+.yr.both::after{content:"";position:absolute;top:3px;right:3px;width:8px;height:8px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #0a0e2b}
+.yr.nowyr{box-shadow:inset 0 -4px 0 #fff}.yr.on{outline:3px solid #fff;outline-offset:1px;z-index:1}
+.lords{grid-column:1/-1;display:flex;height:17px;gap:2px}.lords i{font:500 11px/17px Poppins,sans-serif;color:var(--ink);background:#ffffff1f;border-radius:4px;overflow:hidden;white-space:nowrap;text-align:center;min-width:0}.lords i.alt{background:#ffffff38}.lords i.off{background:none}
+.legend.left{justify-content:flex-start;margin-inline:0;max-width:none}.nowkey{width:20px;height:4px;background:#fff}.dotkey{width:10px;height:10px;border-radius:50%;background:#fff}
+@media(max-width:700px){.life .hd span span{display:none}.yr{font-size:13px}.yr.both::after{top:auto;bottom:8px;right:1px;width:6px;height:6px;box-shadow:none}}
+.plot{position:relative;margin:14px 0 6px;padding-bottom:44px}
+.lane{position:relative;border-bottom:1px solid #ffffff1a}.lane>span{position:absolute;left:0;top:4px;font-size:12px;color:var(--mute)}
+.pt{position:absolute;width:44px;height:44px;min-height:0;min-width:0;padding:0;background:none;border:0;transform:translateX(-50%);display:grid;place-items:center}
+.pt i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px;box-shadow:0 0 0 2px #0a0e2b}.pt[aria-pressed=true]{background:none;border:0}.pt.on i{box-shadow:0 0 0 2px #0a0e2b,0 0 0 5px #fff}
+.plot .min{position:absolute;top:0;bottom:44px;width:2px;background:#ffffff80}.plot .ax{position:absolute;bottom:22px;font-size:12px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}.plot .ends{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+#mapRead h3{font-size:20px;margin:18px 0 4px}#mapRead h3:first-child{margin-top:0}#mapRead p{margin:4px 0 6px;font-size:15px}
+#mapRead details{border-top:1px solid #ffffff14;scroll-margin:90px}#mapRead summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px}#mapRead summary::after{content:"why?";margin-left:auto;font-size:13px;color:var(--chandra);text-decoration:underline;text-underline-offset:3px}#mapRead details[open] summary::after{content:"close"}#mapRead summary::-webkit-details-marker{display:none}
+#mapRead .key{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600}
+#pic{background:#0e1440;color:var(--ink);border:1px solid #ffffff2a;border-radius:18px;width:min(620px,94vw);max-height:92vh;padding:20px;overflow:auto}#pic::backdrop{background:#0009}
+#picClose{flex:none;padding:0 16px}#pic .gh{display:flex;justify-content:space-between;align-items:center;gap:10px}#pic img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #ffffff2a}
+.picopts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}.picopts [hidden]{display:none!important}.picopts label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}.picopts input{width:20px;height:20px;min-height:0}
+a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--lagna);color:#1d1600;font-weight:600;text-decoration:none}
+#printPic{display:none}@media print{body.printing{background:#fff}body.printing>*{display:none!important}body.printing>#printPic{display:block!important;width:100%;max-height:98vh;object-fit:contain}}
 .vim{display:grid;gap:6px;margin:8px 0 4px}
 .vim .row{position:relative;height:34px;border-radius:8px;background:#ffffff0a;overflow:hidden}
 .vim .maha,.vim .antar{position:absolute;top:0;bottom:0;border-right:1px solid #0a0e2b;display:flex;align-items:center;justify-content:center;font-size:12px;color:#0a0e2b;overflow:hidden;white-space:nowrap}
@@ -194,7 +209,7 @@ ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
 .pt{flex:none;width:44px;text-align:center;border-radius:8px;font-weight:600;font-size:15px;padding:2px 0}.pt.g{background:#f6d77a;color:#1d1600}.pt.b{background:#ff6f91;color:#2a0010}
 body[data-view=simple] :is(#frames,#convergence,#strength),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec{display:none}
 /* the lessons: one picture that stays in view, one idea beside it */
-body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#strength,#moreSec,.navrow){display:none}
+body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#map,#strength,#moreSec,.navrow){display:none}
 #learnTop{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
 #stagePic{position:sticky;top:12px}#stagePic svg{max-height:calc(100vh - 24px)}
@@ -237,7 +252,7 @@ body[data-mode=mychart] #learnSec{display:none}
   <div class="chips" id="chartChips" style="margin-top:12px"></div>
   <div class="navrow">
    <nav class="scroll" aria-label="Sections">
-    <a href="#themes">At a glance</a><a href="#wheel-sec">Three rings</a><a href="#frames" class="adv">3D frames</a><a href="#convergence" class="adv">Score table</a><a href="#timing">Timing</a><a href="#strength" class="adv">Strength</a><a href="#method">Method</a>
+    <a href="#themes">At a glance</a><a href="#wheel-sec">Three rings</a><a href="#frames" class="adv">3D frames</a><a href="#convergence" class="adv">Score table</a><a href="#timing">Life in years</a><a href="#map">Strength map</a><a href="#strength" class="adv">Strength</a><a href="#method">Method</a>
    </nav>
    <div class="modes view" role="group" aria-label="How much to show">
     <button id="viewSimple" type="button" aria-pressed="true">Simple</button>
@@ -309,6 +324,15 @@ body[data-mode=mychart] #learnSec{display:none}
  </div>
 </section>
 
+<dialog id="pic" aria-labelledby="picTitle">
+ <div class="gh"><h2 id="picTitle" style="font-size:26px">Your chart as a picture</h2><button type="button" id="picClose">Close</button></div>
+ <p class="small mute" id="picNote"></p>
+ <div class="picopts"><label id="picNameL"><input type="checkbox" id="picName"> Add the name</label><label><input type="checkbox" id="picBirth"> Add birth date, time and place</label><label><input type="checkbox" id="picLight"> Light, for printing</label></div>
+ <img id="picImg" alt="">
+ <div class="picopts"><a class="btn" id="picSave" download="sudarshana-chart.png">Save picture</a><button type="button" id="picShare" hidden>Share</button><button type="button" id="picPrint">Print</button></div>
+ <p class="small mute">If Save does nothing here, press and hold the picture, or right-click it, and choose to save the image.</p>
+</dialog>
+
 <dialog id="gloss" aria-labelledby="glossTitle">
  <div class="gh"><h2 id="glossTitle">Glossary</h2><button type="button" id="glossClose">Close</button></div>
  <p class="small mute">Sanskrit terms as BPHS uses them, in plain English.</p>
@@ -328,6 +352,7 @@ body[data-mode=mychart] #learnSec{display:none}
      <li><i class="sw p3"></i>All three press</li><li><i class="sw p2"></i>Two press</li>
      <li><i class="sw n"></i>No agreement</li><li><i class="sw y"></i>This year’s house</li>
     </ul>
+    <p style="text-align:center;margin:12px 0 0"><button type="button" id="picOpen">Make a picture of this chart</button></p>
     <details class="more"><summary>How to read this wheel</summary>
      <p>Each slice is a house, an area of life. The chart is counted three times: from the ascendant (Lagna), from the Moon (Chandra) and from the Sun (Surya). The three small marks in a slice show what each count says, in that order: + for support, − for pressure, · for neither.</p>
      <p>When the counts agree, the colour gets stronger. Gold means helping planets reach the house or its ruling planet is well placed; pink means pressing planets reach it or its ruler is poorly placed. Pink is not “bad”: it marks where the classical method advises more care.</p>
@@ -385,8 +410,8 @@ body[data-mode=mychart] #learnSec{display:none}
 
 <section class="band" id="timing">
  <div class="wrap">
-  <p class="kicker">Chart geometry + timing window</p>
-  <h2>The 12-year house cycle</h2>
+  <p class="kicker">When each theme comes forward</p>
+  <h2>Life in years: the 12-year cycle</h2>
   <p id="timingMsg" class="note-box" hidden></p>
   <div id="timingBody">
   <p>Sudarshana Chakra Dasha gives each house one year, starting from the 1st at birth. That year, the house is read as the 1st of all three charts. Each year splits into 12 months and each month into 12 parts of about two and a half days, again running through the houses.</p>
@@ -398,16 +423,52 @@ body[data-mode=mychart] #learnSec{display:none}
      <button id="today">Today</button>
     </div>
     <label style="margin-top:14px">Age in years: <span id="ageOut" style="color:var(--ink)"></span><input type="range" id="age" min="0" max="108" step="0.0833333" value="0"></label>
+    <p id="lifeNow" style="margin:14px 0 0"></p>
+    <div class="life" id="life" role="group" aria-label="Every year of life from birth to age 107. Arrow keys move between years."></div>
+    <ul class="legend left" aria-label="What the marks mean">
+     <li><i class="sw s3"></i>+3, +2: starting points that support</li><li><i class="sw p3"></i>−3, −2: starting points that press</li>
+     <li><i class="sw n"></i>· no agreement</li><li><i class="dotkey"></i>both clocks meet</li><li><i class="nowkey"></i>your age now</li>
+    </ul>
+    <details class="more"><summary>How to read these years</summary>
+     <p>Each row is twelve years, one for each house, and then the count starts again. The number is the age at the start of that year. So a column always belongs to the same house, and its colour is that house’s colour on the wheel at the top.</p>
+     <p>What changes from one row to the next is the thin strip underneath: the planet leading the long period of the second clock, Vimshottari, which is counted from the Moon.</p>
+     <p>A white dot marks a year when the two clocks meet. The starting points agree about the year’s house, and the planet leading the long period sits in that house, looks at it or rules it, from at least two of the three starting points. Those years carry the house’s theme more strongly, whether it is a support or a pressure.</p>
+     <p>This is a way of seeing emphasis, not a list of events. Transits and the rest of the chart are read alongside.</p>
+    </details>
+   </div>
+   <div class="panel" id="yearRead"></div>
+  </div>
+  <div class="tool" style="margin-top:8px">
+   <div>
+    <h3 style="margin-top:22px">The chosen date, closer in</h3>
     <div class="steps" id="steps"></div>
-    <div class="cycle" id="cycle"></div>
-    <p class="small mute">Colour shows how each house fares across the three frames (gold supported, rose afflicted). A house marked “wakes” has two or three frames agreeing about it, so the years it is active are when that theme comes forward. The cycle repeats every 12 years, which is why it is paired with planetary periods and transits to time events.</p>
+   </div>
+   <div>
     <h3 style="margin-top:22px">Vimshottari periods alongside</h3>
     <p class="small mute">The 120-year cycle of planetary periods (mahadasha, split into antardasha sub-periods), counted from the Moon's nakshatra (lunar mansion) at birth. The white line is the date above.</p>
     <p id="vimNow"></p>
     <div id="vim" class="vim"></div>
    </div>
-   <div class="panel" id="yearRead"></div>
   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="map">
+ <div class="wrap">
+  <p class="kicker">Promise and follow-through</p>
+  <h2>Agreement against strength</h2>
+  <p>Agreement says what the chart promises. Strength says how well a house can follow through. Higher up means more support; further right means a stronger house. Tap a house to read what its place means.</p>
+  <div class="tool">
+   <div>
+    <div class="plot" id="plot" role="group" aria-label="The twelve houses, placed by agreement and by strength"></div>
+    <details class="more"><summary>How to read this map</summary>
+     <p>Up and down is agreement: how many of the three starting points support a house, or put pressure on it. This is the same count that colours the wheel.</p>
+     <p>Left to right is house strength (Bhavabala), shown as a share of the classical minimum of 7 rupas. A house right of the upright line has at least that much.</p>
+     <p>The two are worked out separately and neither changes the other. A supported house short of strength can still deliver, with more time or effort. A strong house under pressure is demanding but able to cope.</p>
+    </details>
+   </div>
+   <div class="panel" id="mapRead"></div>
   </div>
  </div>
 </section>
