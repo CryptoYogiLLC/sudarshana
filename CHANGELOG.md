@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.1 — 2026-12-24
+
+- **Fixed:** the score badges in a house's explanation covered the start of each reason.
+- The second wheel now has a title and says how it relates to the first. The sample chart is described on its own terms.
+- Lessons offer "Learn on" only once a chart is saved, so there is one "My chart" button for a new visitor.
+- Smaller things: a way back from the detailed view, Save and Print always in view under a chart picture, a marker on the
+  strength rows that open, and the quiz asks for a planet by its full name.
+
 ## 2.7.0 — 2026-12-24
 
 - **An opening for the page.** A portrait of Krishna with the sample chart turning on his finger as the discus, its parts named, with a

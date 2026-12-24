@@ -142,7 +142,7 @@ async function pickPlace(page, q) {
       ok(cards.length === 7, `seven Shadbala cards (${cards.length})`);
       ok((await page.$$('#bala .sb:first-child .part')).length === 6, 'six parts on the Sun card');
       const sun = await page.textContent('#bala .sb:first-child');
-      ok(/rupas/.test(sun) && /required 5\b/.test(sun), 'Sun card shows rupas and required 5');
+      ok(/rupas/.test(sun) && /needs 5\b/.test(sun), 'Sun card shows rupas and what it needs');
       ok((await page.$$('#bhava .r')).length === 12, 'twelve Bhavabala rows');
       await page.fill('#when', '2026-12-20'); await page.dispatchEvent('#when', 'change');
       ok(/Jupiter–/.test(await page.textContent('#vimNow')), 'Vimshottari now reads Jupiter–: ' + (await page.textContent('#vimNow')).trim().slice(0, 80));
@@ -245,6 +245,7 @@ async function pickPlace(page, q) {
       ok(!(await done()), 'step 8 waits for a why');
       await page.click('#house .reasons summary >> nth=0'); await page.waitForTimeout(100);
       ok((await page.textContent('#house .reasons details[open] p')).length > 40 && await done(), 'why? opens the rule behind a reason and completes step 8');
+      ok(await page.evaluate(() => [...document.querySelectorAll('#house .reasons summary')].every(x => x.children[0].getBoundingClientRect().right <= x.children[1].getBoundingClientRect().left && x.children[0].getBoundingClientRect().left >= x.getBoundingClientRect().left)), 'score badges sit beside the reasons, not over them');
       await page.click('#house [data-count="0"]');
       ok(/from Lagna/.test(await page.textContent('#theme')), 'the count switch redraws the wheel from Lagna');
       await page.click('#houseBack');
@@ -312,6 +313,7 @@ async function pickPlace(page, q) {
       ok(await page.$$eval('.hero img, .brand img', a => a.every(i => i.complete && i.naturalWidth > 0)), `opening pictures load at ${w}px`);
       const d = await page.evaluate(() => { const b = e => document.querySelector(e).getBoundingClientRect(), h = b('.hand'), w = b('#disc'), f = b('.scene .face'); return { n: document.querySelectorAll('#disc .o-planet').length, x: (w.left + w.width / 2 - f.left) / f.width * 1200, y: (w.top + w.height / 2 - f.top) / f.height * 680, spin: getComputedStyle(document.getElementById('disc')).animationName }; });
       ok(d.n === 9 && Math.abs(d.x - 623) < 4 && Math.abs(d.y - 281) < 4 && d.spin === 'turn', `the chart turns on the fingertip at ${w}px (${d.x.toFixed(0)}, ${d.y.toFixed(0)})`);
+      ok(await page.evaluate(() => !document.querySelector('#learnTop [data-own]') && !/\breel/i.test([...document.querySelectorAll('.band:not(#method)')].map(e => e.textContent).join(' ')) && !!document.querySelector('#wheel-sec h2')), `no chart switch before a chart is saved, every section titled, at ${w}px`);
       const go = await page.evaluate(() => document.getElementById('goLearn').getBoundingClientRect().bottom);
       ok(go < 900 && await page.evaluate(() => scrollY) === 0, `title and first button are on the first screen at ${w}px (${Math.round(go)})`);
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll in the opening at ${w}px`);
