@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.8.0 — 2026-12-24
+
+- **English sign names** beside the Sanskrit on the wheel, in the panels and in the lessons: Mesh (Aries).
+- **Meanings on the spot.** Dotted words in My chart and in the lessons open a short explanation beside the word. The glossary
+  can be searched and gains benefic, malefic and retrograde.
+- **A key to the wheel**: gold and pink edges, the retrograde mark, the circled 1s and the planets' short names.
+- **A simpler birth form.** Latitude, longitude and UTC offset stay folded, since choosing a birthplace fills them in. They open
+  when they are needed.
+- **A bar that stays in view** in My chart: which chart, which section, Simple or Detailed, and the glossary.
+
 ## 2.7.1 — 2026-12-24
 
 - **Fixed:** the score badges in a house's explanation covered the start of each reason.

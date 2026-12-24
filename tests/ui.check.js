@@ -111,7 +111,8 @@ async function pickPlace(page, q) {
     await page.fill('#bDate', '1950-01-01'); await page.fill('#bTime', '12:00');
     await pickPlace(page, 'paris');
     ok(/before 1970/i.test(await page.textContent('#tzNote')) && /less certain/i.test(await page.textContent('#tzNote')), 'pre-1970 note');
-    await page.fill('#bTz', '0');
+    ok(!(await page.isVisible('#bTz')) && /UTC/.test(await page.textContent('#coordSum')), 'coordinates stay folded and summed up after picking a place: ' + await page.textContent('#coordSum'));
+    await page.click('#coords summary'); await page.fill('#bTz', '0');
     ok(/entered by you/i.test(await page.textContent('#tzSource')), 'manual offset is labelled');
 
     await page.fill('#bName', 'Test'); await page.click('#birth button[type=submit]');
@@ -122,6 +123,7 @@ async function pickPlace(page, q) {
     await page.click('#charts [data-rename]'); await page.fill('#charts input.rename', 'Renamed'); await page.keyboard.press('Enter'); await page.waitForTimeout(100);
     ok((await page.textContent('#charts')).includes('Renamed'), 'rename in the page (no prompt dialog)');
 
+    if (!(await page.isVisible('#bLat'))) await page.click('#coords summary');
     await page.fill('#bLat', '70'); await page.click('#birth button[type=submit]');
     ok(/66/.test(await page.textContent('#formMsg')), 'polar latitude refused: ' + (await page.textContent('#formMsg')).trim());
 
@@ -177,7 +179,7 @@ async function pickPlace(page, q) {
     part(async () => {
       const { ctx, page, errors } = await newPage(browser, base);
       await page.goto(base + 'index.html#mychart'); await page.evaluate(() => localStorage.clear()); await page.reload();
-      const fill = async (date, time) => { await page.fill('#bDate', date); await page.fill('#bTime', time); await page.fill('#bTz', '5.5'); await page.fill('#bLat', '28.6139'); await page.fill('#bLon', '77.209'); await page.click('#birth button[type=submit]'); await page.waitForTimeout(200); };
+      const fill = async (date, time) => { await page.fill('#bDate', date); await page.fill('#bTime', time); if (!(await page.isVisible('#bTz'))) await page.click('#coords summary'); await page.fill('#bTz', '5.5'); await page.fill('#bLat', '28.6139'); await page.fill('#bLon', '77.209'); await page.click('#birth button[type=submit]'); await page.waitForTimeout(200); };
       // ascendant at about 29.7 degrees: found with the page's own engine
       const t = await page.evaluate(() => { const J = window.Jy; let lo = 14, hi = 16; const deg = h => J.chart({ y: 2009, m: 12, d: 22, hour: h, tz: 5.5, lat: 28.6139, lon: 77.209 }).asc; const base = Math.floor(deg(lo) / 30) * 30 + 29.7; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (((deg(m) - base) % 360 + 360) % 360 > 180) lo = m; else hi = m; } const mins = Math.round(hi * 60) ; return String(Math.floor(mins / 60)).padStart(2, '0') + ':' + String(mins % 60).padStart(2, '0'); });
       await fill('2009-12-22', t);
@@ -195,7 +197,7 @@ async function pickPlace(page, q) {
       const { ctx, page, errors } = await newPage(browser, base);
       await page.goto(base + 'index.html#mychart'); await page.evaluate(() => localStorage.clear()); await page.reload();
       await page.fill('#bName', 'Saved'); await page.fill('#bDate', '1990-05-01'); await page.fill('#bTime', '06:30');
-      await page.fill('#bTz', '5.5'); await page.fill('#bLat', '13.0878'); await page.fill('#bLon', '80.2785');
+      await page.click('#coords summary'); await page.fill('#bTz', '5.5'); await page.fill('#bLat', '13.0878'); await page.fill('#bLon', '80.2785');
       await page.click('#birth button[type=submit]'); await page.waitForTimeout(200);
       const mineChips = await page.textContent('#chartChips');
       const L = () => page.textContent('#learnText'), go = async h => { await page.goto(base + 'index.html#' + h); await page.waitForTimeout(150); };
@@ -213,7 +215,7 @@ async function pickPlace(page, q) {
           const sel = `#learnText .term[data-term="${t}"] >> nth=0`;
           if (!(await page.isVisible(sel))) await page.click('#learnText .more summary');
           await page.click(sel);
-          seen[t] = await page.evaluate(k => { const d = document.getElementById('gloss'), e = d.querySelector(`[data-entry="${k}"]`); return d.open && !!e && e.classList.contains('hi'); }, t);
+          seen[t] = await page.evaluate(k => { const d = document.getElementById('pop'), g = window.LEARN.GLOSSARY.find(x => x.key === k); return d.matches(':popover-open') && !!g && d.textContent.includes(g.plain); }, t);
           await page.keyboard.press('Escape');
         }
         await page.click('#learnNext'); await page.waitForTimeout(40);
@@ -299,12 +301,42 @@ async function pickPlace(page, q) {
       const terms = await page.evaluate(() => window.LEARN.GLOSSARY.map(g => g.key));
       const missing = terms.filter(t => !(t in seen));
       ok(missing.length === 0, 'every glossary term has a tappable first use in the lessons: missing ' + missing.join(', '));
-      ok(Object.values(seen).every(Boolean), `the glossary opens on each of ${terms.length} terms`);
+      ok(Object.values(seen).every(Boolean), `a short meaning opens on each of ${terms.length} terms`);
       await page.goto(base + 'index.html#mychart'); await page.waitForTimeout(200);
       ok((await page.textContent('#chartChips')) === mineChips, 'the saved chart returns in My chart mode');
       ok(/Your chart in brief/.test(await page.textContent('#brief')), 'brief titled for your chart in My chart mode');
       ok(errors.length === 0, 'no page errors (learn) ' + errors.join(' | '));
       await ctx.close();
+    });
+    // what a beginner needs in My chart: English sign names, a key, meanings on the spot, a bar that stays
+    for (const w of [390, 1280]) part(async () => {
+      const { ctx, page, errors } = await newPage(browser, base, w);
+      await page.goto(base + 'index.html#mychart'); await page.waitForTimeout(400);
+      ok(/Lagna Mesh \(Aries\)/.test(await page.textContent('#chartChips')) && /Vrishchik/.test(await page.textContent('#wheel')) && /Scorpio/.test(await page.textContent('#wheel')), `signs carry their English names at ${w}px`);
+      ok(await page.evaluate(() => { const r = [...document.querySelectorAll('#wheel .sgn')]; return r.length === 12 && r.every(t => t.getBBox().width < 215); }), `every sign name fits its slice at ${w}px`);
+      ok(/benefic/.test(await page.textContent('#wheelKey')) && /malefic/.test(await page.textContent('#wheelKey')) && /retrograde/.test(await page.textContent('#wheelKey')), 'the wheel has a key');
+      await page.click('#wheel [data-planet="sa"]');
+      const y0 = await page.evaluate(() => { document.querySelector('#detail .term').scrollIntoView({ block: 'center' }); return scrollY; });
+      await page.click('#detail .term >> nth=0');
+      const pop = await page.evaluate(() => { const p = document.getElementById('pop'), r = p.getBoundingClientRect(); return { open: p.matches(':popover-open'), in: r.left >= 0 && r.right <= innerWidth + 1 && r.top >= 0 && r.bottom <= innerHeight + 1, len: p.textContent.length, y: scrollY }; });
+      ok(pop.open && pop.in && pop.len > 40 && Math.abs(pop.y - y0) < 2, `a term explains itself in place at ${w}px`);
+      await page.keyboard.press('Escape');
+      ok(await page.evaluate(() => !document.getElementById('pop').matches(':popover-open') && document.activeElement.classList.contains('term')), 'Escape closes it and returns to the word');
+      await page.click('#detail .term >> nth=0'); await page.click('#popAll');
+      ok(await page.evaluate(() => document.getElementById('gloss').open && !!document.querySelector('#gloss .hi')), 'and leads to the glossary at that entry');
+      await page.fill('#glossFind', 'strength');
+      ok(await page.evaluate(() => { const v = [...document.querySelectorAll('#glossList [data-entry]')].filter(e => !e.hidden); return v.length > 1 && v.length < 15 && v.some(e => e.dataset.entry === 'shadbala'); }), 'the glossary can be searched');
+      await page.keyboard.press('Escape'); await page.keyboard.press('Escape');
+      for (const id of ['timing', 'map']) {
+        await page.evaluate(i => document.getElementById(i).scrollIntoView(), id); await page.waitForTimeout(250);
+        const b = await page.evaluate(i => { const r = document.getElementById('bar').getBoundingClientRect(), a = document.querySelector('#bar a[aria-current]'), ar = a && a.getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height), cur: a && a.hash, seen: !!a && ar.left >= 0 && ar.right <= innerWidth + 1, head: document.querySelector('#' + i + ' h2').getBoundingClientRect().top >= r.bottom }; }, id);
+        ok(b.top === 0 && b.h <= 64 && b.cur === '#' + id && b.seen && b.head, `the bar stays and marks ${id} at ${w}px ` + JSON.stringify(b));
+      }
+      ok(await page.evaluate(() => !document.getElementById('coords').open), 'coordinates start folded');
+      await page.fill('#bDate', '1990-01-01'); await page.fill('#bTime', '10:00'); await page.click('#birth button[type=submit]');
+      ok(await page.evaluate(() => document.getElementById('coords').open) && /birthplace/.test(await page.textContent('#formMsg')), 'they open when they are what is missing');
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `no sideways scroll in My chart at ${w}px`);
+      ok(errors.length === 0, 'no page errors (beginner aids) ' + errors.join(' | ')); await ctx.close();
     });
     // the opening: its pictures load, its buttons lead past it, and a link to a mode skips it
     for (const w of [390, 1280]) part(async () => {
