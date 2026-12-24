@@ -17,7 +17,10 @@ of 27 terms, and a "My chart" mode where you enter a birthplace by name instead 
 - **Practice:** rounds of six questions drawn from the chart, each answered with the rule behind it.
 - **Chart at a glance:** a wheel of twelve life areas coloured by how far the three frames agree. Tap one to see
   the planets that cause its score, drawn as lines and explained in words, with the rule behind each one a tap away.
-- **Simple and detailed views:** the simple view keeps to the glance, the rings and the timing; the detailed view
+- **Life in years:** 108 years at a glance, with the house, the planetary period and the years when both point the same way.
+- **Agreement against strength:** which areas are promised, and which have the strength to follow through.
+- **Picture to save or print:** made in the browser, without name or birth details unless you add them.
+- **Simple and detailed views:** the simple view keeps to the glance, the rings, the years and the map; the detailed view
   adds the 3D frames, the score table and the strengths.
 - **Your chart in brief:** a plain-language summary beside the wheel: the clearest themes, the 2 of 3
   tendencies, the delivery notes and the house of the running Sudarshana year, each house number linked to its explanation.
@@ -61,7 +64,7 @@ npm run check:site                    # the same against the deployable build, w
 | `engine.js` | Planet positions, ayanamsa, houses, aspects, frame scores |
 | `strength.js` | Shadbala and Bhavabala |
 | `vimshottari.js` | Vimshottari periods |
-| `readings.js` | Agreement meter, delivery, wake-ups, sensitivity |
+| `readings.js` | Agreement meter, delivery, life in years, strength map, sensitivity |
 | `places.js` | Offline place search, time zone and historical UTC offset |
 | `learn.js` | Lessons, glossary and practice questions |
 | `app.js` | The interface and saved charts |

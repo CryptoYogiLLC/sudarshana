@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0 — 2026-12-24
+
+- **Life in years.** Every year from birth to age 107 in one picture, coloured by its house, with the planetary period
+  underneath and a dot where the two clocks meet. Tap a year to read what it means and why.
+- **Agreement against strength.** A map of the twelve houses: how far the three counts agree, against how strong the house
+  is, with a plain explanation for each.
+- **A picture to save or print.** The wheel and its reading as an image, dark or light. The name and birth details are left
+  off unless you add them, and the running year is always left off. It is made on your device.
+
 ## 2.4.0 — 2026-12-22
 
 - **Lessons, one idea at a time.** The eight steps are now told in short parts beside a wheel that stays in view, on a
