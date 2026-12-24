@@ -142,7 +142,7 @@ button.term:hover{background:none;color:var(--lagna)}
 .agree .m i.s{background:var(--good)}.agree .m i.p{background:var(--bad)}
 .deliv{font-size:13px;color:var(--surya)}
 .sb .tot{font-size:15px;margin:6px 0 0}.sb .tot b{font-family:Marcellus,serif;font-size:26px;font-weight:400}
-.sb details{border-bottom:1px solid #ffffff10}.sb summary{min-height:36px;list-style:none;display:block}.sb summary::-webkit-details-marker{display:none}
+.sb details{border-bottom:1px solid #ffffff10}.sb summary{min-height:36px;list-style:none;display:block}.sb summary::-webkit-details-marker{display:none}.sb summary .r>span:first-child::before{content:"▸ ";color:var(--lagna)}.sb details[open] summary .r>span:first-child::before{content:"▾ "}.sb .tot span{white-space:nowrap}
 .sb .r{grid-template-columns:96px minmax(0,1fr) 46px}
 .sb .sub{font-size:13px;color:var(--mute);margin:2px 0 8px 0;padding:0;list-style:none}.sb .sub li{display:flex;justify-content:space-between;gap:8px}
 .bars .t i.neg{background:var(--bad)!important}
@@ -165,13 +165,13 @@ button.term:hover{background:none;color:var(--lagna)}
 #periodRead h4{margin:16px 0 2px;font-size:15px}#periodRead p{margin:4px 0 0}#periodRead ul{margin:6px 0 0;padding-left:20px}.askbox{border-left:3px solid var(--chandra);padding:2px 0 2px 14px;margin-top:18px}
 .plot{position:relative;margin:14px 0 6px;padding-bottom:44px}
 .lane{position:relative;border-bottom:1px solid #ffffff1a}.lane>span{position:absolute;left:0;top:4px;font-size:12px;color:var(--mute)}
-.pt{position:absolute;width:44px;height:44px;min-height:0;min-width:0;padding:0;background:none;border:0;transform:translateX(-50%);display:grid;place-items:center}
-.pt i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px;box-shadow:0 0 0 2px #0a0e2b}.pt[aria-pressed=true]{background:none;border:0}.pt.on i{box-shadow:0 0 0 2px #0a0e2b,0 0 0 5px #fff}
+.plot .pt{position:absolute;width:44px;height:44px;min-height:0;min-width:0;padding:0;background:none;border:0;transform:translateX(-50%);display:grid;place-items:center}
+.plot .pt i{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:15px;box-shadow:0 0 0 2px #0a0e2b}.plot .pt[aria-pressed=true]{background:none;border:0}.plot .pt.on i{box-shadow:0 0 0 2px #0a0e2b,0 0 0 5px #fff}
 .plot .min{position:absolute;top:0;bottom:44px;width:2px;background:#ffffff80}.plot .ax{position:absolute;bottom:22px;font-size:12px;color:var(--mute);transform:translateX(-50%);white-space:nowrap}.plot .ends{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
 #mapRead h3{font-size:20px;margin:18px 0 4px}#mapRead h3:first-child{margin-top:0}#mapRead p{margin:4px 0 6px;font-size:15px}
 #mapRead details{border-top:1px solid #ffffff14;scroll-margin:90px}#mapRead summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px}#mapRead summary::after{content:"why?";margin-left:auto;font-size:13px;color:var(--chandra);text-decoration:underline;text-underline-offset:3px}#mapRead details[open] summary::after{content:"close"}#mapRead summary::-webkit-details-marker{display:none}
 #mapRead .key{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600}
-#pic{background:#0e1440;color:var(--ink);border:1px solid #ffffff2a;border-radius:18px;width:min(620px,94vw);max-height:92vh;padding:20px;overflow:auto}#pic::backdrop{background:#0009}
+#pic{background:#0e1440;color:var(--ink);border:1px solid #ffffff2a;border-radius:18px;width:min(620px,94vw);max-height:92vh;padding:20px;overflow:auto}#pic::backdrop{background:#0009}#pic .picdo{position:sticky;bottom:-20px;background:#0e1440;margin:0 -20px -20px;padding:12px 20px}
 #picClose{flex:none;padding:0 16px}#pic .gh{display:flex;justify-content:space-between;align-items:center;gap:10px}#pic img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #ffffff2a}
 .picopts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}.picopts [hidden]{display:none!important}.picopts label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}.picopts input{width:20px;height:20px;min-height:0}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--lagna);color:#1d1600;font-weight:600;text-decoration:none}
@@ -187,13 +187,13 @@ a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;bord
 .tip{left:48.92%;top:36.3%;width:6%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff2c4e6,#ffc45a80 25%,#ffb04000 70%)}
 .names{inset:0;width:100%;overflow:visible}.names .sub{font:12px Poppins,sans-serif}
 @keyframes turn{to{transform:rotate(360deg)}}
-.key{display:none;list-style:none;margin:0 0 14px;padding:0;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#ccd2f3}.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}.key b{font-weight:600;color:var(--c)}
+.lead .key{display:none;list-style:none;margin:0 0 14px;padding:0;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#ccd2f3}.lead .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}.lead .key b{font-weight:600;color:var(--c)}
 .three{position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .three li{display:flex;gap:16px;align-items:center;padding:14px 18px;border-radius:16px;background:#0c1238e6;border:1px solid #ffffff1c;border-top:2px solid var(--c)}.three svg{flex:none;width:60px}.three h2{font-size:23px;margin:0 0 4px;color:var(--c)}.three p{font-size:14.5px;margin:0;color:#ccd2f3}
 .L3{--c:var(--lagna)}.C3{--c:var(--chandra)}.S3{--c:var(--surya)}
 .brand{display:flex;align-items:center;gap:12px;font:400 26px/1.1 Marcellus,Georgia,serif;margin:0;color:var(--ink);text-decoration:none}.brand img{width:40px;height:40px}
 @media(max-width:1080px){.scene{--w:110vw;left:-10vw}.names .sub{font-size:15px}.names text:not(.sub){font-size:22px}.hero .wrap{min-height:0;padding-top:52vw;gap:24px}.lead{width:auto}.hero h1{font-size:clamp(40px,11.5vw,72px);margin-bottom:12px}.go button{flex:1 1 auto}.three{gap:10px}.brand{font-size:22px}.brand img{width:32px;height:32px}}
-@media(max-width:700px){.scene{--w:154vw;left:-54vw}.names{display:none}.key{display:flex}.hero .wrap{padding-top:77vw}.three{grid-template-columns:minmax(0,1fr)}.three svg{width:52px}}
+@media(max-width:700px){.scene{--w:154vw;left:-54vw}.names{display:none}.lead .key{display:flex}.hero .wrap{padding-top:77vw}.three{grid-template-columns:minmax(0,1fr)}.three svg{width:52px}}
 #printPic{display:none}@media print{body.printing{background:#fff}body.printing>*{display:none!important}body.printing>#printPic{display:block!important;width:100%;max-height:98vh;object-fit:contain}}
 .vim{display:grid;gap:6px;margin:8px 0 4px}
 .vim .row{position:relative;height:34px;border-radius:8px;background:#ffffff0a;overflow:hidden}
@@ -250,8 +250,8 @@ ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
 .reasons summary::after{content:"why?";margin-left:auto;font-size:13px;color:var(--chandra);text-decoration:underline;text-underline-offset:3px}
 .reasons details[open] summary::after{content:"close"}
 .reasons p{font-size:14px;color:var(--mute);margin:0 0 10px;padding-left:54px}
-.pt{flex:none;width:44px;text-align:center;border-radius:8px;font-weight:600;font-size:15px;padding:2px 0}.pt.g{background:#f6d77a;color:#1d1600}.pt.b{background:#ff6f91;color:#2a0010}
-body[data-view=simple] :is(#frames,#convergence,#strength),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec{display:none}
+.reasons .pt{flex:none;width:44px;text-align:center;border-radius:8px;font-weight:600;font-size:15px;padding:2px 0}.reasons .pt.g{background:#f6d77a;color:#1d1600}.reasons .pt.b{background:#ff6f91;color:#2a0010}
+body[data-view=simple] :is(#frames,#convergence,#strength),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec .toMore,body[data-view=simple] #moreSec .toLess{display:none}
 /* the lessons: one picture that stays in view, one idea beside it */
 body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#periods,#map,#strength,#moreSec,.navrow){display:none}
 #learnTop{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -390,10 +390,10 @@ body[data-mode=mychart] #learnSec{display:none}
  <div class="gh"><h2 id="picTitle" style="font-size:26px">Your chart as a picture</h2><button type="button" id="picClose">Close</button></div>
  <p class="small mute" id="picNote"></p>
  <div class="picopts"><label id="picNameL"><input type="checkbox" id="picName"> Add the name</label><label><input type="checkbox" id="picBirth"> Add birth date, time and place</label><label><input type="checkbox" id="picLight"> Light, for printing</label></div>
- <img id="picImg" alt="">
- <div class="picopts"><a class="btn" id="picSave" download="sudarshana-chart.png">Save picture</a><button type="button" id="picShare" hidden>Share</button><button type="button" id="picPrint">Print</button></div>
  <p class="small mute">If Save does nothing here, press and hold the picture, or right-click it, and choose to save the image.</p>
-</dialog>
+ <img id="picImg" alt="">
+ <div class="picopts picdo"><a class="btn" id="picSave" download="sudarshana-chart.png">Save picture</a><button type="button" id="picShare" hidden>Share</button><button type="button" id="picPrint">Print</button></div>
+ </dialog>
 
 <dialog id="gloss" aria-labelledby="glossTitle">
  <div class="gh"><h2 id="glossTitle">Glossary</h2><button type="button" id="glossClose">Close</button></div>
@@ -430,6 +430,11 @@ body[data-mode=mychart] #learnSec{display:none}
 </section>
 
 <section class="band" id="wheel-sec" style="padding-top:12px">
+ <div class="wrap">
+  <p class="kicker">The wheel behind the glance</p>
+  <h2>Three rings, one chart</h2>
+  <p>The wheel above gives the verdict; this one shows where it comes from. The same twelve houses are numbered three times: from the Lagna (inner ring), the Moon (middle) and the Sun (outer). Tap a planet or a sign to see its house in each ring.</p>
+ </div>
  <div class="wrap tool">
   <div>
    <div id="sensNote" class="note-box" hidden aria-live="polite"></div>
@@ -451,7 +456,7 @@ body[data-mode=mychart] #learnSec{display:none}
    <p class="kicker">Same house · different result</p>
    <h2>Three frames, one sky</h2>
    <p>Each ring is a full set of twelve houses, started from a different point. The planets sit where they are in the sky; only the counting changes. Drag to turn the frames. The selected planet is joined to the centre on every ring.</p>
-   <p class="mute small">The 3D picture follows the reel's metaphor. Parashara describes the circles as flat and concentric.</p>
+   <p class="mute small">The 3D picture tilts the rings so that you can tell them apart. Parashara describes the circles as flat and concentric.</p>
    <div class="chips" id="gyroPick"></div>
   </div>
   <canvas id="gyro" aria-label="Three tilted rings: Lagna, Chandra and Surya frames with the planets placed on each"></canvas>
@@ -569,7 +574,8 @@ body[data-mode=mychart] #learnSec{display:none}
 </section>
 
 <section class="band" id="moreSec" style="padding-block:0 28px">
- <div class="wrap panel">
+ <div class="wrap panel toLess"><h3>That is every working</h3><p>The simple view keeps the glance, the rings and the timing.</p><button type="button" id="lessBtn">Back to the simple view</button></div>
+ <div class="wrap panel toMore">
   <h3>Want to see the workings?</h3>
   <p>The detailed view adds the 3D frames, the table with every score, and the strength of each planet and house.</p>
   <button type="button" id="moreBtn">Show the detailed view</button>
@@ -583,7 +589,7 @@ body[data-mode=mychart] #learnSec{display:none}
  <div class="grid">
   <div>
    <h3>How the wheel is built</h3>
-   <p>Twelve sidereal signs (Lahiri ayanamsa by default; Raman and Krishnamurti in Settings) run counter-clockwise from Mesh at the left, as in the reel. Inside are three rings of whole-sign houses: Lagna innermost, Chandra in the middle, Surya outside, which is Parashara's order. A planet's house in each ring is simply its sign counted from that ring's starting sign.</p>
+   <p>Twelve sidereal signs (Lahiri ayanamsa by default; Raman and Krishnamurti in Settings) run counter-clockwise from Mesh at the left. Inside are three rings of whole-sign houses: Lagna innermost, Chandra in the middle, Surya outside, which is Parashara's order. A planet's house in each ring is simply its sign counted from that ring's starting sign.</p>
    <p>Aspects are Parashara's full sign aspects: every planet the 7th, Mars also the 4th and 8th, Jupiter the 5th and 9th, Saturn the 3rd and 10th, and Rahu and Ketu the 5th, 7th and 9th unless switched off. BPHS also gives partial aspects; those are used only inside the strength figures.</p>
   </div>
   <div>

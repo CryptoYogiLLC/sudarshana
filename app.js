@@ -62,7 +62,7 @@ function renderChips() {
   const chip = (cls, col, txt) => `<span class="chip"><span class="dot" style="background:${col}"></span><span class="${cls}">${esc(txt)}</span></span>`;
   $('chartChips').innerHTML = chip('L', 'var(--lagna)', `Lagna ${SN(c.lagna)}`) + chip('C', 'var(--chandra)', `Chandra ${SN(c.P.mo.sign)}`) + chip('S', 'var(--surya)', `Surya ${SN(c.P.su.sign)}`);
   $('sampleNote').innerHTML = isSample()
-    ? 'Sample chart, rebuilt to match the reel’s four visible placements (Aries rising, Moon in Aquarius, Sun in Sagittarius, Saturn in Virgo): 22 Dec 2009, 14:00 IST, New Delhi. The other planets are that moment’s real positions; the reel does not show them.'
+    ? 'Sample chart: 22 Dec 2009, 14:00 IST, New Delhi, with that moment’s real planetary positions. Aries rising, Moon in Aquarius, Sun in Sagittarius.'
     : `Chart for ${esc(st.birth.date)} ${esc(st.birth.time)} (UTC${st.birth.tz >= 0 ? '+' : ''}${esc(st.birth.tz)}), ${esc((+st.birth.lat).toFixed(2))}°, ${esc((+st.birth.lon).toFixed(2))}°.`;
 }
 
@@ -571,7 +571,7 @@ function renderBala() {
     }).join('');
     const okk = b.ratio >= 1;
     return `<div class="panel sb"><h3>${J.PL[k].n} <span class="mute" style="font-size:16px">${PN(k)} · ${esc(dg.label)}</span></h3><div class="bars">${rows}</div>
-     <p class="tot"><b>${b.rupas.toFixed(2)}</b> rupas · required ${b.required} · <span class="${okk ? 'pos' : 'neg'}">${b.ratio.toFixed(2)}×</span></p>
+     <p class="tot"><b>${b.rupas.toFixed(2)}</b> rupas · needs ${b.required} · <span class="${okk ? 'pos' : 'neg'}">${b.ratio.toFixed(2)}×</span></p>
      <p class="small mute" style="margin:2px 0 0">${okk ? 'Meets its classical minimum.' : 'Below its classical minimum.'} ${Math.round(b.virupas)} virupas in all.</p></div>`;
   }).join('');
   const bmax = Math.max(12, ...st.bb.map(x => x.rupas));
@@ -717,6 +717,7 @@ function setView(v) {
 }
 $('viewSimple').addEventListener('click', () => setView('simple'));
 $('viewDetailed').addEventListener('click', () => setView('detailed'));
+$('lessBtn').addEventListener('click', () => { setView('simple'); $('themes').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
 $('moreBtn').addEventListener('click', () => { setView('detailed'); $('frames').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
 const SECTIONS = ['themes', 'wheel-sec', 'frames', 'convergence', 'timing', 'periods', 'map', 'strength'];
 function showHashSection() { // a link straight to a section opens the view that has it
@@ -920,7 +921,7 @@ function drawStage(pic, cls = '') {
 function renderLearnTop() {
   const rec = currentChart(), own = !!st.rec, name = rec ? (rec.name === 'My chart' ? 'My chart' : rec.name) : 'My chart';
   $('learnTop').innerHTML = `<ol class="ldots" aria-label="Steps">${LS.map((x, i) => `<li><button type="button" data-step="${i + 1}" class="${isDone(x.id) ? 'done' : ''}" ${i + 1 === st.step ? 'aria-current="step"' : ''} aria-label="Step ${i + 1}: ${esc(x.title)}${isDone(x.id) ? ', done' : ''}">${i + 1}</button></li>`).join('')}<li><button type="button" data-practice class="${isDone('practice') ? 'done' : ''}" ${st.quiz ? 'aria-current="step"' : ''}>Practice</button></li></ol>
-   <div class="modes who" role="group" aria-label="Which chart to learn on"><span>Learn on</span><button type="button" data-own="0" aria-pressed="${!own}">Sample</button><button type="button" data-own="1" aria-pressed="${own}">${esc(name)}</button></div>`;
+   ${rec ? `<div class="modes who" role="group" aria-label="Which chart to learn on"><span>Learn on</span><button type="button" data-own="0" aria-pressed="${!own}">Sample</button><button type="button" data-own="1" aria-pressed="${own}">${esc(name)}</button></div>` : ''}`;
 }
 function openStep(n) {
   const L = LS[n - 1];
@@ -991,7 +992,7 @@ function renderPractice() {
   // the picture asks first, and shows the answer once there is one
   st.mask = null; st.house = null; st.spot = null; lx.act.dasha(false); lx.act.asp(false); lx.act.select('none', '');
   if (g.pic === 'theme') { if (answered) { st.house = g.house; st.houseRi = g.ri != null ? g.ri : leadCount(g.house); } else st.mask = g.house; }
-  else if (g.planet) { st.spot = g.ri; if (answered) lx.act.select('planet', g.planet); else lx.act.select('none', `Find ${J.PL[g.planet].ab}`); }
+  else if (g.planet) { st.spot = g.ri; if (answered) lx.act.select('planet', g.planet); else lx.act.select('none', `Find ${PN(g.planet)}`); }
   else { lx.act.select('none', `Age ${g.age}`); if (answered) { lx.act.dasha(true); lx.act.age(g.age + .5); } }
   drawStage(g.pic, 'quiz');
   if (answered && g.ri != null && g.house) for (const c of document.querySelectorAll('#theme .cause')) c.classList.toggle('faint', c.dataset.why !== g.planet); // the line asked about stands out
@@ -1012,7 +1013,6 @@ $('learnSec').addEventListener('click', e => {
   else if (b.dataset.step) goStep(+b.dataset.step);
   else if ('practice' in b.dataset) { if (isPractice()) { openPractice(); settle(); } else location.hash = 'learn-practice'; }
   else if (b.dataset.own) {
-    if (b.dataset.own === '1' && !currentChart()) { location.hash = 'mychart'; $('formMsg').textContent = 'Save your chart here, then come back to Learn to take the lessons on it.'; $('bName').focus(); return; }
     store.learn.own = b.dataset.own === '1'; persist(); st.nextBeat = st.beat; setMode('learn');
     document.querySelector(`#learnTop [data-own="${b.dataset.own}"]`).focus({ preventScroll: true });
   }
