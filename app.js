@@ -498,14 +498,16 @@ const LANES = [[3, 'All three support'], [2, 'Two support'], [0, 'No strong lean
 const levelTone = l => tone(l > 0 ? 'support' : l < 0 ? 'pressure' : null, Math.abs(l));
 function drawPlot() {
   const P = st.map.points, W = $('plot').clientWidth; if (!W) return;
-  const lo = Math.min(.5, ...P.map(p => p.ratio)) - .06, hi = Math.max(1.4, ...P.map(p => p.ratio)) + .06, x = r => 22 + (r - lo) / (hi - lo) * (W - 44);
+  const lo = Math.min(.5, ...P.map(p => p.ratio)) - .06, hi = Math.max(1.4, ...P.map(p => p.ratio)) + .06, x = r => 44 + (r - lo) / (hi - lo) * (W - 88);
+  const name = p => SHORT[p.h] + (Math.abs(p.ratio - 1) < .08 ? ' ' + Math.round(p.ratio * 100) + '%' : ''); // close to the line, the figure says which side
+  const half = p => Math.max(22, name(p).length * 3.7 + 5); // room for the name in any font
   let s = '';
   for (const [level, label] of LANES) {
     const ends = []; let dots = '';
     for (const p of P.filter(q => q.level === level).sort((a, b) => a.ratio - b.ratio)) { // houses of like strength stack instead of covering each other
-      let k = ends.findIndex(e => x(p.ratio) - e >= 72); if (k < 0) k = ends.length; ends[k] = x(p.ratio);
+      let k = ends.findIndex(e => x(p.ratio) - half(p) >= e); if (k < 0) k = ends.length; ends[k] = x(p.ratio) + half(p);
       const [bg, fg] = levelTone(level);
-      dots += `<button type="button" class="pt" data-mh="${p.h}" style="left:${x(p.ratio).toFixed(1)}px;top:${22 + k * 56}px" title="House ${p.h}, ${SHORT[p.h]}: ${Math.round(p.ratio * 100)}% of the minimum" aria-label="House ${p.h}, ${SHORT[p.h]}: ${label.toLowerCase()}, strength ${Math.round(p.ratio * 100)}% of the minimum"><i style="background:${bg};color:${fg}">${p.h}</i><b>${SHORT[p.h]}${Math.abs(p.ratio - 1) < .08 ? ' ' + Math.round(p.ratio * 100) + '%' : ''}</b></button>`; // close to the line, the figure says which side
+      dots += `<button type="button" class="pt" data-mh="${p.h}" style="left:${x(p.ratio).toFixed(1)}px;top:${22 + k * 56}px" title="House ${p.h}, ${SHORT[p.h]}: ${Math.round(p.ratio * 100)}% of the minimum" aria-label="House ${p.h}, ${SHORT[p.h]}: ${label.toLowerCase()}, strength ${Math.round(p.ratio * 100)}% of the minimum"><i style="background:${bg};color:${fg}">${p.h}</i><b>${name(p)}</b></button>`;
     }
     s += `<div class="lane" style="height:${26 + Math.max(1, ends.length) * 56}px">${level ? `<i class="tint" style="left:${x(1).toFixed(1)}px;background:${level > 0 ? '#f4c45a14' : '#ff6f9112'}"></i>` : ''}<span>${label}</span>${level === 3 ? '<span class="zone">supported and strong</span>' : level === -3 ? '<span class="zone">pressed, but strong</span>' : ''}${dots}</div>`;
   }
