@@ -138,6 +138,9 @@ button.term:hover{background:none;color:var(--lagna)}
 .lords{grid-column:1/-1;display:flex;height:17px;gap:2px}.lords i{font:500 11px/17px Poppins,sans-serif;color:var(--ink);background:#ffffff1f;border-radius:4px;overflow:hidden;white-space:nowrap;text-align:center;min-width:0}.lords i.alt{background:#ffffff38}.lords i.off{background:none}
 .legend.left{justify-content:flex-start;margin-inline:0;max-width:none}.nowkey{width:20px;height:4px;background:#fff}.dotkey{width:10px;height:10px;border-radius:50%;background:#fff}
 @media(max-width:700px){.life .hd span span{display:none}.yr{font-size:13px}.yr.both::after{top:auto;bottom:8px;right:1px;width:6px;height:6px;box-shadow:none}}
+#body{width:100%;height:auto;display:block;max-width:640px;margin:10px auto 0}#body text{font-family:Poppins,sans-serif}#body .bp{cursor:pointer}#body .bp:focus{outline:none}#body .bp:focus-visible rect{stroke:#fff;stroke-width:5}
+@media(max-width:700px){#body .cname{display:none}}
+#periodRead h4{margin:16px 0 2px;font-size:15px}#periodRead p{margin:4px 0 0}#periodRead ul{margin:6px 0 0;padding-left:20px}.askbox{border-left:3px solid var(--chandra);padding:2px 0 2px 14px;margin-top:18px}
 .plot{position:relative;margin:14px 0 6px;padding-bottom:44px}
 .lane{position:relative;border-bottom:1px solid #ffffff1a}.lane>span{position:absolute;left:0;top:4px;font-size:12px;color:var(--mute)}
 .pt{position:absolute;width:44px;height:44px;min-height:0;min-width:0;padding:0;background:none;border:0;transform:translateX(-50%);display:grid;place-items:center}
@@ -209,7 +212,7 @@ ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
 .pt{flex:none;width:44px;text-align:center;border-radius:8px;font-weight:600;font-size:15px;padding:2px 0}.pt.g{background:#f6d77a;color:#1d1600}.pt.b{background:#ff6f91;color:#2a0010}
 body[data-view=simple] :is(#frames,#convergence,#strength),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec{display:none}
 /* the lessons: one picture that stays in view, one idea beside it */
-body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#map,#strength,#moreSec,.navrow){display:none}
+body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#periods,#map,#strength,#moreSec,.navrow){display:none}
 #learnTop{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
 #stagePic{position:sticky;top:12px}#stagePic svg{max-height:calc(100vh - 24px)}
@@ -252,7 +255,7 @@ body[data-mode=mychart] #learnSec{display:none}
   <div class="chips" id="chartChips" style="margin-top:12px"></div>
   <div class="navrow">
    <nav class="scroll" aria-label="Sections">
-    <a href="#themes">At a glance</a><a href="#wheel-sec">Three rings</a><a href="#frames" class="adv">3D frames</a><a href="#convergence" class="adv">Score table</a><a href="#timing">Life in years</a><a href="#map">Strength map</a><a href="#strength" class="adv">Strength</a><a href="#method">Method</a>
+    <a href="#themes">At a glance</a><a href="#wheel-sec">Three rings</a><a href="#frames" class="adv">3D frames</a><a href="#convergence" class="adv">Score table</a><a href="#timing">Life in years</a><a href="#periods">Nine periods</a><a href="#map">Strength map</a><a href="#strength" class="adv">Strength</a><a href="#method">Method</a>
    </nav>
    <div class="modes view" role="group" aria-label="How much to show">
     <button id="viewSimple" type="button" aria-pressed="true">Simple</button>
@@ -454,6 +457,27 @@ body[data-mode=mychart] #learnSec{display:none}
  </div>
 </section>
 
+<section class="band" id="periods">
+ <div class="wrap">
+  <p class="kicker">The second clock, planet by planet</p>
+  <h2>The nine planetary periods</h2>
+  <p>Life runs through the periods of nine planets, 120 years in all. Tap a planet to read what Parashara says its period can bring, which of his conditions your chart meets, and where older texts place that planet in the body.</p>
+  <div class="tool">
+   <div>
+    <div class="modes" role="group" aria-label="Which text" id="bodyText"></div>
+    <svg id="body" viewBox="0 0 640 560" role="group" aria-label="The nine planets placed in the body"></svg>
+    <p class="small mute" id="bodyNote"></p>
+    <details class="more"><summary>Does each planet rule a chakra?</summary>
+     <p>Many modern books and videos say so, but they do not agree. Some give the root chakra to Saturn, others to Mars; some give the throat to Mercury, others to Jupiter. We found no older text that pairs the nine planets with the chakras one to one.</p>
+     <p>What we did find is on this figure. The <i>Garuda Purana</i> places the planets in the body and, in the Saroddhara version, describes the six chakras in the same chapter, each with a deity and none with a planet. The <i>Yogini Hridaya</i> places planets and chakra goddesses in two separate steps. In Purnananda’s 16th-century account of the chakras we found no planets except the Sun and Moon, as discs of light; we could read it only from verse 21 on.</p>
+     <p>Matching life lessons or illnesses to chakras is also recent. So this page shows where the older texts place the planets, and does not use chakras to score or predict anything.</p>
+    </details>
+   </div>
+   <div class="panel" id="periodRead" aria-live="polite"></div>
+  </div>
+ </div>
+</section>
+
 <section class="band" id="map">
  <div class="wrap">
   <p class="kicker">Promise and follow-through</p>
@@ -528,7 +552,7 @@ body[data-mode=mychart] #learnSec{display:none}
   </div>
   <div>
    <h3>Sources and credits</h3>
-   <p><i>Brihat Parashara Hora Shastra</i>, Sudarshana Chakra chapter (numbered 74 or 76 depending on the edition), tr. R. Santhanam. <a href="https://en.wikipedia.org/wiki/Brihat_Parashara_Hora_Shastra">Overview of the text</a>. <a href="https://sushmajee.com/astrology/dashaa/dashaa-sudarshan.htm">Notes on the dasha periods</a>. B. V. Raman, <i>Graha and Bhava Balas</i>. Paul Schlyter, <a href="https://stjarnhimlen.se/comp/ppcomp.html">How to compute planetary positions</a>. <a href="https://github.com/naturalstupid/PyJHora">PyJHora</a> (used only to check this page's figures).</p>
+   <p><i>Brihat Parashara Hora Shastra</i>, Sudarshana Chakra chapter (numbered 74 or 76 depending on the edition), tr. R. Santhanam. <a href="https://en.wikipedia.org/wiki/Brihat_Parashara_Hora_Shastra">Overview of the text</a>. <a href="https://sushmajee.com/astrology/dashaa/dashaa-sudarshan.htm">Notes on the dasha periods</a>. B. V. Raman, <i>Graha and Bhava Balas</i>. The nine periods: BPHS 3.12–13, 32.18–24, 46.15 and chapter 47. Planets in the body: <i>Garuda Purana</i> 2.32.117–119 (GRETIL text; the same verses are 15.66–68 in the Saroddhara, tr. Wood and Subrahmanyam) and <i>Yogini Hridaya</i> 3.21–25 (Muktabodha text). Paul Schlyter, <a href="https://stjarnhimlen.se/comp/ppcomp.html">How to compute planetary positions</a>. <a href="https://github.com/naturalstupid/PyJHora">PyJHora</a> (used only to check this page's figures).</p>
    <p class="small mute">The idea and the visual design follow two reels by iamanmoldewang that explain the chakra. This page has no connection to them and contains no paid-report material.</p>
   </div>
  </div>

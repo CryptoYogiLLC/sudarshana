@@ -156,6 +156,13 @@ async function pickPlace(page, q) {
       await page.focus('#life [data-age="6"]'); await page.keyboard.press('ArrowDown'); yr = await page.textContent('#yearRead');
       ok(/Age 18: house 7/.test(yr) && await page.evaluate(() => document.activeElement.dataset.age === '18' && document.querySelector('#yearRead details').open), 'arrow keys move by cycle and opened explanations stay open');
       ok((await page.$$('#plot .pt')).length === 12 && (await page.$$('#mapRead details')).length === 12, 'the strength map places all twelve houses, each with words');
+      ok(/Jupiter.s period: 16 years/.test(await page.textContent('#periodRead')) && /ages 13 to 29/.test(await page.textContent('#periodRead')), 'the running period explains itself');
+      await page.click('#body [data-bp="sa"]'); let pd = await page.textContent('#periodRead');
+      ok(/Saturn.s period: 19 years/.test(pd) && /house 6 from the Lagna/.test(pd) && /47\.52/.test(pd) && /not from Parashara/.test(pd), 'a planet shows both sides, this chart, the source and a labelled modern question');
+      await page.click('#bodyText [data-body="yogini"]');
+      ok(/Yogini Hridaya 3\.21/.test(await page.textContent('#bodyNote')) && /throat/.test(await page.getAttribute('#body [data-bp="ju"]', 'aria-label')), 'the second text has its own places');
+      await page.focus('#body [data-bp="ve"]'); await page.keyboard.press('Enter');
+      ok(/Venus.s period: 20 years/.test(await page.textContent('#periodRead')) && await page.evaluate(() => document.activeElement.dataset.bp === 've'), 'planets work from the keyboard');
       const hit = await page.$$eval('#plot .pt', b => b.filter(x => { const r = x.getBoundingClientRect(); return b.some(y => { const q = y.getBoundingClientRect(); return y !== x && Math.abs(q.x - r.x) < 43 && Math.abs(q.y - r.y) < 43; }); }).length);
       ok(hit === 0, 'no two houses cover each other on the map');
       await page.click('#plot [data-mh="3"]');

@@ -224,6 +224,55 @@
     return { points, zones: ZONES.map(z => ({ ...z, houses: points.filter(p => p.zone === z.key).map(p => p.h) })) };
   }
 
-  const api = { meter, delivery, wakes, periodLink, sensitivity, brief, briefText, story, lifeYears, yearStory, strengthMap };
+  /* The nine periods, paraphrased from BPHS: governance 3.12-13 and 32.18-24, years 46.15, results ch. 47. The text speaks of
+     kings, cattle and conveyances; the wording here keeps the sense. `good` and `hard` are the houses from the Lagna it names.
+     `ask` is a modern question for reflection, written for this page, and is always shown as such. */
+  const PERIODS = {
+    su: { years: 6, verses: '47.7–15', gov: 'The soul and the self. With Venus, a marker of the father.', good: [1, 4, 7, 10, 11], hard: [6, 8, 12],
+      well: 'Honour, income, standing with those in authority, and help with home and children.', ill: 'Worry, loss of money or reputation, friction with relatives and authority, and concern for the father.', ask: 'Where could I lead without needing the credit?' },
+    mo: { years: 10, verses: '47.16–26', gov: 'The mind. With Mars, a marker of the mother.', good: [1, 4, 5, 7, 9, 10, 11], hard: [6, 8, 12],
+      well: 'Comfort, good fortune, celebrations at home, children and a rise in position.', ill: 'Unsettled moods, strain with the mother or with helpers, and money slipping away.', ask: 'What steadies me when feelings run high?' },
+    ma: { years: 7, verses: '47.27–33', gov: 'Strength. A marker of brothers and sisters.', good: [1, 2, 3, 4, 7, 10, 11], hard: [6, 8, 12],
+      well: 'Land and income, gains through courage, winning over opposition, and good relations with brothers and sisters.', ill: 'Loss of money, distress and other troubles of that kind.', ask: 'Where does effort help me, and where is it only anger?' },
+    ra: { years: 18, verses: '47.34–43', gov: 'Not given a governance in the verse that lists them; counted with Ketu as the planets’ army.', good: [1, 3, 4, 7, 10, 11], hard: [8, 12],
+      well: 'Income, a new home, help from friends, and recognition from abroad.', ill: 'Loss of position or home and mental strain, with relief in the middle of the period.', ask: 'Which of my wants are really mine?', extra: 'For most of these houses the text also asks for helping planets with Rahu or looking at it.' },
+    ju: { years: 16, verses: '47.44–51', gov: 'Knowledge and happiness. A marker of children.', good: [5, 9, 10], hard: [6, 8],
+      well: 'Recognition, comfort, devotion, and happiness with partner and children.', ill: 'Worry about home and children early in the period, with better results in its later part.', ask: 'What do I know that I am not yet living by?' },
+    sa: { years: 19, verses: '47.52–60', gov: 'Grief and hardship. Its rank among the planets is the servant.', good: [3, 11], hard: [6, 8, 12],
+      well: 'Name, learning, property and a high post earned.', ill: 'Separation from the father, strain on the family and trouble with authority.', ask: 'What is worth doing slowly and well?' },
+    me: { years: 17, verses: '47.61–70', gov: 'Speech. A marker of relatives on the mother’s side.', good: [5, 9, 11], hard: [6, 8, 12],
+      well: 'Learning, reputation, profit in business and good health.', ill: 'Friction with relatives, depending on others, and losses through indulgence. The last part of the period is the harder one.', ask: 'What needs saying more plainly?' },
+    ke: { years: 7, verses: '47.71–77', gov: 'Not given a governance in the verse that lists them; counted with Rahu as the planets’ army.', good: [1, 3, 4, 5, 6, 7, 9, 10, 11], hard: [2, 8, 12],
+      well: 'Good relations with people in power, friends and family, and gains from abroad.', ill: 'Confinement, loss of home or relatives and worry. The text also has a strong start, unease in the middle, and strain and long journeys at the end.', ask: 'What could I put down?' },
+    ve: { years: 20, verses: '47.78–89', gov: 'Potency and fertility. A marker of the husband or wife.', good: [1, 4, 5, 7, 9, 10], hard: [6, 8, 12],
+      well: 'Comforts, ornaments, music and dance, a home, a marriage in the family, and lost things recovered.', ill: 'Friction with relatives, strain on the partner, and losses in business.', ask: 'What do I enjoy without being run by it?' },
+  };
+  const NODE_SIGN = { ra: { up: 1, own: 10 }, ke: { up: 7, own: 7 } }; // BPHS 47.34-39: Rahu exalted in Taurus, own sign Aquarius; Ketu in Scorpio for both
+  function periodReading(c, k) {
+    const D = PERIODS[k], sign = c.P[k].sign, h = J.house(c.lagna, sign), n = NODE_SIGN[k], helps = [], hinders = [];
+    const key = n ? (sign === n.up ? 'exalted' : sign === (n.up + 6) % 12 ? 'debilitated' : sign === n.own ? 'own' : '') : J.dignity(k, c.P[k]).key;
+    if (D.good.includes(h)) helps.push(`It is in house ${h} from the Lagna, a place the text favours for this period.`);
+    if (D.hard.includes(h)) hinders.push(`It is in house ${h} from the Lagna, a place the text finds hard for this period.`);
+    if (key === 'exalted') helps.push(`It is exalted in ${J.SIGNS[sign]}, its strongest sign.`);
+    if (key === 'own' || key === 'mt') helps.push(`It is in ${J.SIGNS[sign]}, a sign of its own.`);
+    if (key === 'debilitated') hinders.push(`It is debilitated in ${J.SIGNS[sign]}, its weakest sign.`);
+    if (k === 'mo' && J.nrm(c.P.mo.lon - c.P.su.lon) > 180) hinders.push('The Moon was waning at birth.');
+    const lean = helps.length && hinders.length ? 'mixed' : helps.length ? 'favourable' : hinders.length ? 'demanding' : 'open';
+    const summary = { mixed: 'Conditions on both sides are met here, so expect some of each.', favourable: 'Only the favourable conditions checked here are met.', demanding: 'Only the demanding conditions checked here are met.', open: 'None of the conditions checked here is met, so the text gives no clear lean.' }[lean];
+    return { k, years: D.years, verses: D.verses, governs: D.gov, well: D.well, hard: D.ill, extra: D.extra || '', ask: D.ask, helps, hinders, lean, summary };
+  }
+
+  /* Where two older texts place the planets in the body: [height on the figure, words]. Neither makes a planet the ruler of a
+     chakra. Read in Sanskrit: Garuda Purana 2.32.117-119; Yogini Hridaya 3.21-25 (graha-nyasa), with Bhaskararaya's notes. */
+  const BODY = [
+    { id: 'garuda', source: 'Garuda Purana', verses: '2.32.117–119', what: 'A passage on finding the whole universe inside the body.',
+      at: { su: [92, 'nada centre, above the brow'], mo: [122, 'bindu centre, at the brow'], ma: [142, 'eyes'], ra: [176, 'mouth'], me: [292, 'heart'], ju: [348, 'Vishnu’s place, the belly'], sa: [386, 'navel'], ve: [446, 'the seed'], ke: [486, 'base of the trunk'] },
+      note: 'The verse says only “Vishnu’s place” for Jupiter; a parallel verse in the Shaktananda Tarangini says the belly. Nada and bindu are subtle centres of sound, not two of the six chakras.' },
+    { id: 'yogini', source: 'Yogini Hridaya', verses: '3.21–25', what: 'A ritual of Sri Vidya worship in which each planet is placed on the body by touch and mantra.',
+      at: { mo: [122, 'bindu, between the brows'], ma: [142, 'eyes'], ra: [176, 'mouth'], ju: [212, 'throat'], me: [262, 'just above the heart'], ve: [292, 'heart'], su: [326, 'just below the heart'], sa: [386, 'navel'], ke: [486, 'base of the trunk'] },
+      note: 'The same chapter then places a different set of goddesses, not the planets, in the six chakras.' },
+  ];
+
+  const api = { PERIODS, periodReading, BODY, meter, delivery, wakes, periodLink, sensitivity, brief, briefText, story, lifeYears, yearStory, strengthMap };
   if (typeof module !== 'undefined') module.exports = api; else root.Jy = Object.assign(root.Jy || {}, { read: api });
 })(this);
