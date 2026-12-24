@@ -1,4 +1,8 @@
 * text=auto eol=lf
+images/*.png binary
+images/*.webp binary
+images/*.jpg binary
+favicon.ico binary
 data/places.txt -diff linguist-generated
 vendor/*.js linguist-vendored
 tests/fixtures/*.json linguist-generated

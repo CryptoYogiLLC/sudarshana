@@ -3,8 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0e2b'/%3E%3Cg fill='none' stroke='%23e8c26a' stroke-width='3'%3E%3Ccircle cx='32' cy='32' r='22'/%3E%3Ccircle cx='32' cy='32' r='14'/%3E%3Ccircle cx='32' cy='32' r='6'/%3E%3Cpath d='M32 10v44M10 32h44M16.4 16.4l31.2 31.2M47.6 16.4L16.4 47.6'/%3E%3C/g%3E%3C/svg%3E">
-<title>Sudarshana Chakra explorer</title>
+<title>Sudarshana Chakra: learn the chart, then make your own</title>
+<!-- sharing: "/" addresses are completed by worker.mjs -->
+<meta name="description" content="Learn to read the Sudarshana Chakra, the Vedic birth chart seen from the Lagna, the Moon and the Sun. Eight short lessons, then your own chart. Free.">
+<link rel="canonical" href="/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sudarshana Chakra">
+<meta property="og:locale" content="en">
+<meta property="og:url" content="/">
+<meta property="og:title" content="Sudarshana Chakra: one birth chart, seen three ways">
+<meta property="og:description" content="Eight short lessons, then your own chart: life in years, planetary periods and strengths. Free, and your details stay in your browser.">
+<meta property="og:image" content="/images/social.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Krishna in a gold crown and peacock feather, a birth chart turning on his raised finger as the Sudarshana Chakra">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="/images/social.jpg">
+<link rel="manifest" href="site.webmanifest">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Sudarshana Chakra","description":"Learn to read the Sudarshana Chakra, the Vedic birth chart seen from the Lagna, the Moon and the Sun. Eight short lessons, then your own chart. Free.","applicationCategory":"EducationalApplication","operatingSystem":"Any (web browser)","inLanguage":"en","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+<!-- /sharing -->
+<meta name="theme-color" content="#0a0e2b">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="images/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="preload" as="image" href="images/krishna.webp" type="image/webp">
 <style>
 /* Marcellus and Poppins, served with the page (SIL Open Font License, see fonts/OFL.txt) */
 @font-face{font-family:Marcellus;font-weight:400;font-display:swap;src:url(fonts/marcellus-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
@@ -153,6 +175,25 @@ button.term:hover{background:none;color:var(--lagna)}
 #picClose{flex:none;padding:0 16px}#pic .gh{display:flex;justify-content:space-between;align-items:center;gap:10px}#pic img{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #ffffff2a}
 .picopts{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}.picopts [hidden]{display:none!important}.picopts label{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink)}.picopts input{width:20px;height:20px;min-height:0}
 a.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:12px;background:var(--lagna);color:#1d1600;font-weight:600;text-decoration:none}
+/* the opening: Krishna's portrait, with the sample chart turning on the raised finger */
+.hero{position:relative;overflow:clip;background:#070a22;border-bottom:1px solid #ffffff14;padding-inline:max(4vw,16px,env(safe-area-inset-left,0px))}
+.hero .wrap{position:relative;min-height:min(92vh,840px);display:flex;flex-direction:column;justify-content:space-between;gap:28px;padding-block:clamp(40px,10vh,104px) 28px}
+.lead{width:min(27.4vw,380px);position:relative}.lead .kicker{white-space:nowrap;letter-spacing:.1em}.hero h1{font-size:clamp(44px,4.7vw,66px);line-height:1;margin:0 0 18px}.lead p{font-size:16px}.lead .small{font-size:13px;margin:12px 0 0}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}.go button{min-height:52px;padding:0 20px}
+.scene{--w:min(92.3vw,1300px);position:absolute;top:0;left:calc(50vw - var(--w)*.446);width:var(--w);aspect-ratio:1920/1088}
+.scene>*{position:absolute;height:auto}.scene .face{inset:0;width:100%;-webkit-mask-image:linear-gradient(90deg,#0000 4%,#000 26%,#000 88%,#0000 100%),linear-gradient(#000 78%,#0000);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,#0000 4%,#000 26%,#000 88%,#0000 100%),linear-gradient(#000 78%,#0000);mask-composite:intersect}
+.scene .hand{left:39.1667%;top:39.7059%;width:17.5%}
+.disc{left:34.75%;top:11.03%;width:34.333%;aspect-ratio:1;animation:turn 140s linear infinite;will-change:transform}.disc svg{display:block;width:100%;height:100%}
+.tip{left:48.92%;top:36.3%;width:6%;aspect-ratio:1;border-radius:50%;background:radial-gradient(#fff2c4e6,#ffc45a80 25%,#ffb04000 70%)}
+.names{inset:0;width:100%;overflow:visible}.names .sub{font:12px Poppins,sans-serif}
+@keyframes turn{to{transform:rotate(360deg)}}
+.key{display:none;list-style:none;margin:0 0 14px;padding:0;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:#ccd2f3}.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--c)}.key b{font-weight:600;color:var(--c)}
+.three{position:relative;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.three li{display:flex;gap:16px;align-items:center;padding:14px 18px;border-radius:16px;background:#0c1238e6;border:1px solid #ffffff1c;border-top:2px solid var(--c)}.three svg{flex:none;width:60px}.three h2{font-size:23px;margin:0 0 4px;color:var(--c)}.three p{font-size:14.5px;margin:0;color:#ccd2f3}
+.L3{--c:var(--lagna)}.C3{--c:var(--chandra)}.S3{--c:var(--surya)}
+.brand{display:flex;align-items:center;gap:12px;font:400 26px/1.1 Marcellus,Georgia,serif;margin:0;color:var(--ink);text-decoration:none}.brand img{width:40px;height:40px}
+@media(max-width:1080px){.scene{--w:110vw;left:-10vw}.names .sub{font-size:15px}.names text:not(.sub){font-size:22px}.hero .wrap{min-height:0;padding-top:52vw;gap:24px}.lead{width:auto}.hero h1{font-size:clamp(40px,11.5vw,72px);margin-bottom:12px}.go button{flex:1 1 auto}.three{gap:10px}.brand{font-size:22px}.brand img{width:32px;height:32px}}
+@media(max-width:700px){.scene{--w:154vw;left:-54vw}.names{display:none}.key{display:flex}.hero .wrap{padding-top:77vw}.three{grid-template-columns:minmax(0,1fr)}.three svg{width:52px}}
 #printPic{display:none}@media print{body.printing{background:#fff}body.printing>*{display:none!important}body.printing>#printPic{display:block!important;width:100%;max-height:98vh;object-fit:contain}}
 .vim{display:grid;gap:6px;margin:8px 0 4px}
 .vim .row{position:relative;height:34px;border-radius:8px;background:#ffffff0a;overflow:hidden}
@@ -231,7 +272,7 @@ body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,
 @media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}
  #stagePic{top:0;z-index:3;background:#0a0e2b;margin-inline:-16px;padding:6px 16px;border-bottom:1px solid #ffffff1a}#stagePic svg{max-height:none;width:min(100%,43vh)}
  #learnNav{position:sticky;bottom:0;z-index:2;background:#0e1440;margin:14px -16px -16px;padding:10px 16px;border-radius:0 0 18px 18px}
- body[data-mode=learn] :is(#chartChips,.intro){display:none}body[data-mode=learn] h1{font-size:28px}body[data-mode=learn] header{padding-top:16px}#learnTop{gap:8px;margin-bottom:6px}.ldots{flex-wrap:nowrap;width:100%;gap:4px}.ldots li{flex:1 1 0}.ldots li:last-child{flex:2.6 1 0}.ldots button{min-width:0;width:100%;padding:0 2px;font-size:13px;min-height:40px}.ldots button.done::after{content:""}.ldots button.done{border-color:var(--good);background:#f6d77a26}.who{width:100%}.who button{flex:1}.quiz #stagePic svg{width:min(100%,36vh)}.answer{scroll-margin-bottom:90px}#learnText{font-size:16px}#learnText h2{font-size:24px;margin-bottom:8px}.ldots{margin:0}}
+ body[data-mode=learn] #chartChips{display:none}body[data-mode=learn] header{padding-top:16px}#learnTop{gap:8px;margin-bottom:6px}.ldots{flex-wrap:nowrap;width:100%;gap:4px}.ldots li{flex:1 1 0}.ldots li:last-child{flex:2.6 1 0}.ldots button{min-width:0;width:100%;padding:0 2px;font-size:13px;min-height:40px}.ldots button.done::after{content:""}.ldots button.done{border-color:var(--good);background:#f6d77a26}.who{width:100%}.who button{flex:1}.quiz #stagePic svg{width:min(100%,36vh)}.answer{scroll-margin-bottom:90px}#learnText{font-size:16px}#learnText h2{font-size:24px;margin-bottom:8px}.ldots{margin:0}}
 body[data-mode=mychart] #learnSec{display:none}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -239,13 +280,31 @@ body[data-mode=mychart] #learnSec{display:none}
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body data-mode="learn" data-view="simple">
-<header class="band" style="padding-bottom:8px">
+<section class="hero" id="top" aria-labelledby="title">
+ <div class="scene"><img class="face" src="images/krishna.webp" alt="Painting of Krishna in a gold crown and peacock feather, smiling, with one finger raised" width="1920" height="1088" fetchpriority="high"><div class="disc" id="disc" aria-hidden="true"></div><img class="hand" src="images/krishna-hand.webp" alt="" width="336" height="656"><div class="tip"></div><svg class="names" id="discNames" viewBox="0 0 1200 680" aria-hidden="true"></svg></div>
+ <div class="wrap">
+  <div class="lead">
+   <ul class="key"><li style="--c:#ffe9b8"><i></i><b>Signs</b> on the rim</li><li class="S3"><i></i><b>Surya</b> outer ring</li><li class="C3"><i></i><b>Chandra</b> middle ring</li><li class="L3"><i></i><b>Lagna</b> inner ring</li><li style="--c:#fff"><i></i><b>Planets</b> around the edge</li></ul>
+   <p class="kicker">One birth chart, seen three ways</p>
+   <h1 id="title">Sudarshana Chakra</h1>
+   <p>Krishna’s discus and this birth chart share one name, meaning “good to see”. Here they are one wheel: twelve signs, read from three starting points, as the sage Parashara taught.</p>
+   <p>Where all three agree, the reading is at its strongest.</p>
+   <div class="go"><button type="button" class="primary" id="goLearn">Learn it in 8 short steps</button><button type="button" id="goMine">Make my chart</button></div>
+   <p class="small mute">Free, with no sign-up. Your birth details stay in this browser.</p>
+  </div>
+  <ol class="three">
+   <li class="L3"><svg viewBox="-34 -34 68 68" aria-hidden="true"><circle r="28" fill="none" stroke="#ff8a3d" stroke-width="2" opacity="0.4"/><circle r="19" fill="none" stroke="#b9c7ff" stroke-width="2" opacity="0.4"/><circle r="10" fill="none" stroke="#f4c45a" stroke-width="7" opacity="1"/></svg><div><h2>Lagna</h2><p>The inner ring counts from the sign rising in the east when you were born. It is the ordinary birth chart.</p></div></li>
+   <li class="C3"><svg viewBox="-34 -34 68 68" aria-hidden="true"><circle r="28" fill="none" stroke="#ff8a3d" stroke-width="2" opacity="0.4"/><circle r="19" fill="none" stroke="#b9c7ff" stroke-width="7" opacity="1"/><circle r="10" fill="none" stroke="#f4c45a" stroke-width="2" opacity="0.4"/></svg><div><h2>Chandra</h2><p>The middle ring counts from the Moon, which Parashara links to the mind.</p></div></li>
+   <li class="S3"><svg viewBox="-34 -34 68 68" aria-hidden="true"><circle r="28" fill="none" stroke="#ff8a3d" stroke-width="7" opacity="1"/><circle r="19" fill="none" stroke="#b9c7ff" stroke-width="2" opacity="0.4"/><circle r="10" fill="none" stroke="#f4c45a" stroke-width="2" opacity="0.4"/></svg><div><h2>Surya</h2><p>The outer ring counts from the Sun, linked to the soul and vitality.</p></div></li>
+  </ol>
+ </div>
+</section>
+<noscript><p class="band">The lessons and the chart are worked out in your browser, so this page needs JavaScript switched on.</p></noscript>
+
+<header class="band" id="app" style="padding-bottom:8px">
  <div class="wrap">
   <div class="row">
-   <div>
-    <h1>Sudarshana Chakra</h1>
-    <p class="mute intro" style="margin:8px 0 0">One chart, three starting points: the ascendant (<span class="L">Lagna</span>), the Moon (<span class="C">Chandra</span>) and the Sun (<span class="S">Surya</span>), as Parashara sets out in <i>Brihat Parashara Hora Shastra</i>.</p>
-   </div>
+   <a class="brand" href="#top"><img src="images/icon.svg" alt="" width="40" height="40">Sudarshana Chakra</a>
    <div class="modes" role="group" aria-label="Mode">
     <button id="modeLearn" aria-pressed="true">Learn</button>
     <button id="modeMine" aria-pressed="false">My chart</button>
@@ -567,6 +626,7 @@ body[data-mode=mychart] #learnSec{display:none}
 <script src="vendor/tz-lookup.js"></script>
 <script src="places.js"></script>
 <script src="learn.js"></script>
+<script src="opening.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

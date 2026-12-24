@@ -1,6 +1,6 @@
 {
   "name": "sudarshana",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "An offline learning tool for the Sudarshana Chakra of Vedic astrology: three frames, dasha timing, Shadbala, Bhavabala and Vimshottari.",
   "license": "MIT",
   "private": true,
@@ -17,6 +17,7 @@
     "check:ui": "node tests/ui.check.js",
     "check:paths": "node tools/check_paths.js",
     "build:places": "node tools/build_places.js",
+    "build:images": "node tools/make_images.js",
     "build:site": "node tools/build_site.js",
     "check:site": "SITE=1 node tests/ui.check.js"
   },

@@ -2,8 +2,8 @@
 // Used by the Cloudflare deploy (see wrangler.jsonc) and by `npm run check:site`.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.resolve(__dirname, '..'), OUT = path.join(ROOT, 'site');
-const FILES = [...fs.readdirSync(path.join(ROOT, 'fonts')).map(f => 'fonts/' + f), 'index.html', 'engine.js', 'strength.js', 'vimshottari.js', 'readings.js', 'places.js', 'learn.js', 'app.js',
-  'vendor/tz-lookup.js', 'data/places.txt'];
+const FILES = [...fs.readdirSync(path.join(ROOT, 'fonts')).map(f => 'fonts/' + f), 'index.html', 'engine.js', 'strength.js', 'vimshottari.js', 'readings.js', 'places.js', 'learn.js', 'opening.js', 'app.js',
+  'vendor/tz-lookup.js', 'data/places.txt', ...fs.readdirSync(path.join(ROOT, 'images')).map(f => 'images/' + f), 'favicon.ico', 'site.webmanifest', '404.html'];
 
 fs.rmSync(OUT, { recursive: true, force: true });
 for (const f of FILES) {
@@ -39,6 +39,9 @@ const headers = `/*
   X-Frame-Options: DENY
 
 /data/*
+  Cache-Control: public, max-age=86400
+
+/images/*
   Cache-Control: public, max-age=86400
 
 /fonts/*

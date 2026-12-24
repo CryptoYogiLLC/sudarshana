@@ -1,5 +1,7 @@
 # Sudarshana
 
+![Krishna in a gold crown and peacock feather, a birth chart turning on his raised finger](images/social.jpg)
+
 An offline, in-browser learning tool for the **Sudarshana Chakra** of Vedic astrology, as described in the
 *Brihat Parashara Hora Shastra*. It reads one birth chart from three frames at once (from the ascendant, the
 Moon and the Sun), steps through the twelve-year Sudarshana dasha, and shows planetary strength (Shadbala),

@@ -731,6 +731,14 @@ addEventListener('hashchange', showHashSection);
 document.querySelector('nav a[href="#method"]').addEventListener('click', () => { $('methodBox').open = true; });
 const modeFromHash = () => /^#learn/.test(location.hash) ? 'learn' : location.hash === '#mychart' ? 'mychart' : null;
 addEventListener('hashchange', () => { const m = modeFromHash(); if (m && m !== st.mode) setMode(m); });
+// The discus in the opening is the sample chart, drawn from the same figures as the lessons.
+$('disc').innerHTML = OPENING.chartWheel(J, J.chart(birthB(SAMPLE)), DEFAULT_OPT);
+$('discNames').innerHTML = `<g transform="translate(623 281)">${OPENING.labels()}</g>`;
+// The opening sits above the page itself: its buttons, and any link to a mode, go straight past it.
+const toApp = smooth => scrollTo({ top: $('app').getBoundingClientRect().top + scrollY, behavior: smooth && !reduce ? 'smooth' : 'auto' });
+const enter = m => { if (st.mode !== m) location.hash = m; else history.replaceState(null, '', '#' + m); toApp(true); };
+$('goLearn').addEventListener('click', () => enter('learn'));
+$('goMine').addEventListener('click', () => enter('mychart'));
 $('modeLearn').addEventListener('click', () => { location.hash = 'learn'; });
 $('modeMine').addEventListener('click', () => { location.hash = 'mychart'; });
 
@@ -1050,5 +1058,7 @@ st.editing = store.current; fillForm(currentChart()); renderCharts();
 const startMode = modeFromHash() || (SECTIONS.includes(location.hash.slice(1)) ? 'mychart' : null) || (store.charts.length ? 'mychart' : 'learn');
 setView(store.view === 'detailed' ? 'detailed' : 'simple');
 setMode(startMode); showHashSection();
+if (store.charts.length) $('goMine').textContent = 'Open my chart';
+if (modeFromHash()) toApp();
 spin();
 }

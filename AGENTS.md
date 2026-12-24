@@ -5,6 +5,7 @@ Plain browser JavaScript, no build step. Each module defines a global for the pa
 
 - Run `npm test` (unit), `npm run check:ui` and `npm run check:site` (browser), `npm run check:paths` before
   proposing a change. A new file the page loads must be added to `tools/build_site.js` and `tools/serve.js`.
+- The icons, `wheel.svg` and the sharing picture are made by `npm run build:images`; change the code there. The portrait is a picture file (see NOTICE).
 - Calculation changes: failing test first; record the source and any departure from PyJHora in `docs/METHOD.md`.
 - Never add network calls, external fonts, analytics, secrets or new runtime dependencies.
 - Never copy code from PyJHora or the Swiss Ephemeris (AGPL); use them only via `tools/` to make fixtures.

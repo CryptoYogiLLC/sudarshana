@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.7.0 — 2026-12-24
+
+- **An opening for the page.** A portrait of Krishna with the sample chart turning on his finger as the discus, its parts named, with a
+  short introduction, what the three rings are, and two ways in. Links to a mode still go straight there.
+- **Link previews, search and icons.** A shared link now shows a picture, title and description. Added browser and
+  home-screen icons, a web app manifest, structured data, a sitemap and a "page not found" page.
+- `worker.mjs` completes the addresses that previews need from the request, so a hosted copy needs no setup.
+
 ## 2.6.0 — 2026-12-24
 
 - **The nine planetary periods.** For each planet: how long its period lasts, when it falls in this chart, what Parashara says
