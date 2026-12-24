@@ -226,7 +226,15 @@ ul.charts .open small{display:block;color:var(--mute);font-size:13px}
 ul.charts input.rename{flex:1 1 150px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
-.navrow{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;margin-top:8px}.navrow nav{padding:0;min-width:0}
+/* the bar: which chart, which section, how much to show; it stays while you scroll */
+.bar{position:sticky;top:0;z-index:4;padding-block:4px;background:#0a0e2be0;border-block:1px solid #ffffff14;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.bar .wrap{display:flex;gap:18px;align-items:center}.bar nav{flex:1 1 0;padding:0;scrollbar-width:none}.bar nav a{font-size:14.5px;padding:11px 0;border-block:2px solid #0000}.bar nav a[aria-current]{color:var(--lagna);border-bottom-color:var(--lagna)}
+.bar>.wrap>button{flex:none;border:0;background:none;padding:0;font-size:14.5px}#barName{font-family:Marcellus,serif;font-size:18px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#barName:hover,#barGloss:hover{color:var(--lagna)}.bar .view{flex:none;padding:2px}.bar:not(.stuck) #barGloss{visibility:hidden}
+@media(max-width:860px){.bar .wrap{overflow-x:auto;scrollbar-width:none;margin-right:-4vw;padding-right:4vw}.bar nav{flex:none;overflow:visible}#barName{max-width:128px}}
+#coords summary{flex-wrap:wrap;gap:0 10px;font-size:15px;color:var(--chandra);min-height:44px}#coords summary::before{content:"▸";color:var(--lagna)}#coords[open] summary::before{content:"▾"}#coords summary{list-style:none}#coords summary::-webkit-details-marker{display:none}#coords .fields{margin-top:4px}
+.pk{width:18px;height:18px;border-radius:50%;flex:none;border:2.5px solid;font-style:normal;font-size:11px;line-height:1;display:grid;place-items:center;color:var(--ink)}.pk.b{border-color:#f6d77a;background:#1c2470}.pk.m{border-color:#ff8fa8;background:#1c2470}.pk.t{border:0;font-size:17px}.pk.o{border-color:var(--lagna);color:var(--lagna)}
+#pop{position:absolute;inset:auto;margin:0;width:min(340px,calc(100vw - 24px));padding:16px 18px;border-radius:16px;border:1px solid #f4c45a66;background:#141b4d;color:var(--ink);box-shadow:0 18px 50px #000a}#pop:focus{outline:none}#pop h3 span{font:15px system-ui,sans-serif;color:var(--mute);margin-left:8px}#pop p{font-size:15px;margin:0 0 8px}
+#glossFind{width:100%}#glossList [hidden]{display:none}
 .modes.view button{min-width:0;min-height:44px;font-size:14px;padding:0 14px}
 #theme{width:100%;height:auto;display:block;max-width:640px;margin:0 auto;touch-action:manipulation}
 #theme text{font-family:Poppins,sans-serif;pointer-events:none}
@@ -253,7 +261,7 @@ ul.charts button.sm{min-height:44px;padding:0 12px;font-size:14px}
 .reasons .pt{flex:none;width:44px;text-align:center;border-radius:8px;font-weight:600;font-size:15px;padding:2px 0}.reasons .pt.g{background:#f6d77a;color:#1d1600}.reasons .pt.b{background:#ff6f91;color:#2a0010}
 body[data-view=simple] :is(#frames,#convergence,#strength),body[data-view=simple] nav a.adv,body[data-view=detailed] #moreSec .toMore,body[data-view=simple] #moreSec .toLess{display:none}
 /* the lessons: one picture that stays in view, one idea beside it */
-body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#periods,#map,#strength,#moreSec,.navrow){display:none}
+body[data-mode=learn] :is(#data,#wheel-sec,#themes,#frames,#convergence,#timing,#periods,#map,#strength,#moreSec,.bar){display:none}
 #learnTop{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .stage{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);align-items:start}
 #stagePic{position:sticky;top:12px}#stagePic svg{max-height:calc(100vh - 24px)}
@@ -312,7 +320,12 @@ body[data-mode=mychart] #learnSec{display:none}
    </div>
   </div>
   <div class="chips" id="chartChips" style="margin-top:12px"></div>
-  <div class="navrow">
+ </div>
+</header>
+
+<div class="bar band" id="bar">
+ <div class="wrap">
+   <button type="button" id="barName" title="Back to the top of the page"></button>
    <nav class="scroll" aria-label="Sections">
     <a href="#themes">At a glance</a><a href="#wheel-sec">Three rings</a><a href="#frames" class="adv">3D frames</a><a href="#convergence" class="adv">Score table</a><a href="#timing">Life in years</a><a href="#periods">Nine periods</a><a href="#map">Strength map</a><a href="#strength" class="adv">Strength</a><a href="#method">Method</a>
    </nav>
@@ -320,9 +333,9 @@ body[data-mode=mychart] #learnSec{display:none}
     <button id="viewSimple" type="button" aria-pressed="true">Simple</button>
     <button id="viewDetailed" type="button" aria-pressed="false">Detailed</button>
    </div>
-  </div>
+   <button type="button" id="barGloss">Glossary</button>
  </div>
-</header>
+</div>
 
 <section class="band" id="data" style="padding-top:8px">
  <div class="wrap tool t14">
@@ -341,11 +354,13 @@ body[data-mode=mychart] #learnSec{display:none}
     <ul id="placeList" role="listbox" aria-label="Matching places" hidden></ul>
     <p class="small mute" id="placeMsg" aria-live="polite"></p>
    </div>
+   <details id="coords"><summary><span>Coordinates and UTC offset</span> <span class="small mute" id="coordSum"></span></summary>
    <div class="fields">
     <label>Latitude (north +)<input type="number" id="bLat" step="any" required></label>
     <label>Longitude (east +)<input type="number" id="bLon" step="any" required></label>
     <label>UTC offset (hours)<input type="number" id="bTz" step="any" min="-14" max="14" required></label>
    </div>
+   </details>
    <p class="small" id="tzSource" aria-live="polite"></p>
    <div class="small" id="tzNote" aria-live="polite"></div>
    <details id="settings">
@@ -367,6 +382,7 @@ body[data-mode=mychart] #learnSec{display:none}
    <h3>Saved in this browser</h3>
    <ul id="charts" class="charts"></ul>
    <div id="undo" class="small" aria-live="polite"></div>
+   <div id="firstTime"><p>Three things make a chart: the date, the local time and the birthplace. Fill those in and press Save.</p><p>Want to look around first? The sample chart is ready below.</p><button type="button" id="seeSample">See the sample chart</button></div>
    <p class="small mute">Charts are kept in this browser's storage only. Clearing site data removes them.</p>
   </div>
  </div>
@@ -395,9 +411,13 @@ body[data-mode=mychart] #learnSec{display:none}
  <div class="picopts picdo"><a class="btn" id="picSave" download="sudarshana-chart.png">Save picture</a><button type="button" id="picShare" hidden>Share</button><button type="button" id="picPrint">Print</button></div>
  </dialog>
 
+<div id="pop" popover role="dialog" aria-labelledby="popT" tabindex="-1"><h3 id="popT"></h3><p id="popP"></p><button type="button" class="hlink" id="popAll">Open the glossary</button></div>
+
 <dialog id="gloss" aria-labelledby="glossTitle">
  <div class="gh"><h2 id="glossTitle">Glossary</h2><button type="button" id="glossClose">Close</button></div>
  <p class="small mute">Sanskrit terms as BPHS uses them, in plain English.</p>
+ <label>Find a term<input type="search" id="glossFind" placeholder="strength, Moon, dasha…" autocomplete="off"></label>
+ <p class="small mute" id="glossNone" hidden>No term matches that.</p>
  <dl id="glossList"></dl>
 </dialog>
 
@@ -444,7 +464,12 @@ body[data-mode=mychart] #learnSec{display:none}
     <button id="tDasha" aria-pressed="false">This year's houses</button>
     <button id="tRecount" aria-pressed="false">Count from the year's house</button>
    </div>
-   <p class="small mute" style="text-align:center;margin:10px auto 0" id="sampleNote"></p>
+   <ul class="legend" id="wheelKey" aria-label="What the marks on the wheel mean">
+     <li><i class="pk b"></i><span>gold edge: benefic, tends to help</span></li><li><i class="pk m"></i><span>pink edge: malefic, tends to press</span></li>
+     <li><i class="pk t">ᴿ</i><span>retrograde, seeming to move backwards</span></li><li><i class="pk o">1</i><span>where each ring starts counting</span></li>
+    </ul>
+    <details class="more"><summary>The planets’ short names</summary><p id="planetKey"></p></details>
+  <p class="small mute" style="text-align:center;margin:10px auto 0" id="sampleNote"></p>
   </div>
   <div id="detailSlot"><div class="panel" id="detail" aria-live="polite"></div></div>
  </div>

@@ -8,7 +8,7 @@ Moon and the Sun), steps through the twelve-year Sudarshana dasha, and shows pla
 house strength (Bhavabala) and Vimshottari periods alongside.
 
 It is built for beginners learning without a teacher: an eight-step guided lesson on a sample chart, a glossary
-of 27 terms, and a "My chart" mode where you enter a birthplace by name instead of latitude and longitude.
+of 30 terms, and a "My chart" mode where you enter a birthplace by name instead of latitude and longitude.
 
 > This is the classical system on its own terms. Astrology has no scientific support for predicting events.
 

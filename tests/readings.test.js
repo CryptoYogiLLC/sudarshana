@@ -207,7 +207,7 @@ test('periodReading follows BPHS 46 and 47: years, both sides, and only the cond
     assert.equal(/exalt/.test(joined('helps')), sign === ex); assert.equal(/debilit/.test(joined('hinders')), sign === (ex + 6) % 12);
     assert.equal(r.lean, r.helps.length && r.hinders.length ? 'mixed' : r.helps.length ? 'favourable' : r.hinders.length ? 'demanding' : 'open');
     assert.ok(r.summary.length > 30 && r.well.length > 30 && r.hard.length > 30 && r.ask.endsWith('?') && /^47\.\d/.test(r.verses));
-    assert.ok(!/undefined|NaN/.test(JSON.stringify(r)) && !/disease|cancer|cure/i.test(JSON.stringify(r)));
+    assert.ok(!/undefined|NaN/.test(JSON.stringify(r)) && !/disease|cancer|cure/i.test(JSON.stringify(r).replaceAll('Karka (Cancer)', 'Karka')));
   }
 });
 

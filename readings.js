@@ -253,9 +253,9 @@
     const key = n ? (sign === n.up ? 'exalted' : sign === (n.up + 6) % 12 ? 'debilitated' : sign === n.own ? 'own' : '') : J.dignity(k, c.P[k]).key;
     if (D.good.includes(h)) helps.push(`It is in house ${h} from the Lagna, a place the text favours for this period.`);
     if (D.hard.includes(h)) hinders.push(`It is in house ${h} from the Lagna, a place the text finds hard for this period.`);
-    if (key === 'exalted') helps.push(`It is exalted in ${J.SIGNS[sign]}, its strongest sign.`);
-    if (key === 'own' || key === 'mt') helps.push(`It is in ${J.SIGNS[sign]}, a sign of its own.`);
-    if (key === 'debilitated') hinders.push(`It is debilitated in ${J.SIGNS[sign]}, its weakest sign.`);
+    if (key === 'exalted') helps.push(`It is exalted in ${J.SIGNS[sign]} (${J.SIGNS_EN[sign]}), its strongest sign.`);
+    if (key === 'own' || key === 'mt') helps.push(`It is in ${J.SIGNS[sign]} (${J.SIGNS_EN[sign]}), a sign of its own.`);
+    if (key === 'debilitated') hinders.push(`It is debilitated in ${J.SIGNS[sign]} (${J.SIGNS_EN[sign]}), its weakest sign.`);
     if (k === 'mo' && J.nrm(c.P.mo.lon - c.P.su.lon) > 180) hinders.push('The Moon was waning at birth.');
     const lean = helps.length && hinders.length ? 'mixed' : helps.length ? 'favourable' : hinders.length ? 'demanding' : 'open';
     const summary = { mixed: 'Conditions on both sides are met here, so expect some of each.', favourable: 'Only the favourable conditions checked here are met.', demanding: 'Only the demanding conditions checked here are met.', open: 'None of the conditions checked here is met, so the text gives no clear lean.' }[lean];
