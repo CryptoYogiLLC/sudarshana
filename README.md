@@ -18,6 +18,8 @@ of 27 terms, and a "My chart" mode where you enter a birthplace by name instead 
 - **Chart at a glance:** a wheel of twelve life areas coloured by how far the three frames agree. Tap one to see
   the planets that cause its score, drawn as lines and explained in words, with the rule behind each one a tap away.
 - **Life in years:** 108 years at a glance, with the house, the planetary period and the years when both point the same way.
+- **The nine planetary periods:** what Parashara says of each, checked against the chart, and where two older texts place the
+  planets in the body.
 - **Agreement against strength:** which areas are promised, and which have the strength to follow through.
 - **Picture to save or print:** made in the browser, without name or birth details unless you add them.
 - **Simple and detailed views:** the simple view keeps to the glance, the rings, the years and the map; the detailed view
@@ -84,6 +86,7 @@ calculation.
 Code: [MIT](LICENSE). Place data: GeoNames, CC BY 4.0. Time-zone lookup: tz-lookup, CC0. Fonts: SIL Open Font
 License. Details in [NOTICE](NOTICE).
 
-Sources: *Brihat Parashara Hora Shastra* (tr. R. Santhanam); B. V. Raman, *Graha and Bhava Balas*; Paul Schlyter,
+Sources: *Brihat Parashara Hora Shastra* (tr. R. Santhanam); *Garuda Purana* 2.32 and *Yogini Hridaya* 3 for the planets in
+the body; B. V. Raman, *Graha and Bhava Balas*; Paul Schlyter,
 *How to compute planetary positions*. Figures are checked against PyJHora. The idea and visual design follow two
 short videos by iamanmoldewang explaining the chakra; this project has no connection to them.

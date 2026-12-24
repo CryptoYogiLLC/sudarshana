@@ -409,6 +409,45 @@ function renderTiming() {
   $('yearRead').querySelectorAll('details').forEach((d, i) => { d.open = !!was[i]; });
 }
 
+/* ---------- the nine periods, and the planets in the body ---------- */
+st.bodyText = 'garuda';
+const running = () => { const v = st.future ? null : J.vim.at(st.vim, st.c.jd + st.ageNow * 365.2425 + 1e-6); return v ? v.maha : null; };
+function renderPeriods(focus) {
+  const now = running(), k = st.planet || now || 'su', B = J.read.BODY.find(b => b.id === st.bodyText), R = J.read.periodReading(st.c, k);
+  $('bodyText').innerHTML = J.read.BODY.map(b => `<button type="button" data-body="${b.id}" aria-pressed="${b.id === B.id}">${b.source}</button>`).join('');
+  // a seated figure; the hollow circles are the six chakras and the crown, for orientation only
+  let s = `<g fill="#1a2256" stroke="#6a75c4" stroke-width="2" stroke-linejoin="round"><path d="M172 512c-34-26 6-58 74-62-10-54-8-96-2-128-8 34-26 70-50 104-10 12-28 2-22-12 26-56 34-118 56-154 12-18 36-22 62-28v-20h40v20c26 6 50 10 62 28 22 36 30 98 56 154 6 14-12 24-22 12-24-34-42-70-50-104 6 32 8 74-2 128 68 4 108 36 74 62-60 22-216 22-276 0Z"/><ellipse cx="310" cy="146" rx="46" ry="62"/></g>
+    <path d="M310 84V488" stroke="#6a75c4" stroke-width="1.5" stroke-dasharray="3 6"/>`;
+  for (const [y, n] of [[84, 'crown'], [124, 'Ajna'], [212, 'Vishuddha'], [292, 'Anahata'], [386, 'Manipura'], [446, 'Svadhishthana'], [488, 'Muladhara']]) s += `<circle cx="310" cy="${y}" r="7" fill="none" stroke="#a7aed6"/><path class="cname" d="M134 ${y}H300" stroke="#a7aed633"/><text class="cname" x="6" y="${y + 5}" font-size="15" fill="#a7aed6">${n}</text>`;
+  const L = Object.entries(B.at).sort((a, b) => a[1][0] - b[1][0]);
+  L.forEach(([p, [y, words]], i) => {
+    const ty = 52 + i * 55, on = p === k, xs = p === 'ma' ? [292, 328] : [310], [short] = words.split(',');
+    s += `<g class="bp" data-bp="${p}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${PN(p)}: ${words}${p === now ? '; its period is running' : ''}">
+      <rect x="418" y="${ty - 25}" width="220" height="50" rx="12" fill="${on ? '#f4c45a' : '#1a2050'}" stroke="${on ? '#f4c45a' : '#48529a'}"/>
+      <path d="M${xs[xs.length - 1]} ${y}L400 ${ty}H418" fill="none" stroke="${on ? '#f4c45a' : '#a7aed688'}" stroke-width="${on ? 3 : 1.5}"/>
+      ${xs.map(x => `<circle cx="${x}" cy="${y}" r="${on ? 10 : 7}" fill="${on ? '#f4c45a' : '#dfe3ff'}" stroke="#0a0e2b" stroke-width="2"/>`).join('')}
+      <text x="430" y="${ty - 3}" font-size="19" font-weight="600" fill="${on ? '#1d1600' : '#eef0ff'}">${PN(p)}${p === now ? ' · now' : ''}</text>
+      <text x="430" y="${ty + 17}" font-size="16.5" fill="${on ? '#1d1600' : '#c4caee'}">${short}</text></g>`;
+  });
+  $('body').innerHTML = s; $('body').setAttribute('viewBox', innerWidth <= 700 ? '166 20 474 500' : '0 20 640 520'); // a phone drops the chakra names to keep the rest readable
+  $('bodyNote').textContent = `${B.source} ${B.verses}. ${B.what} ${B.note} The hollow circles mark the six chakras and the crown, for orientation: Muladhara at the base, then Svadhishthana, Manipura (navel), Anahata (heart), Vishuddha (throat) and Ajna (brow).`;
+  const list = (t, a) => a.length ? `<h4>${t}</h4><ul>${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '';
+  const spans = st.vim.maha.filter(m => m.lord === k && m.end > st.c.jd).map(m => { const a = Math.max(0, (m.start - st.c.jd) / 365.2425), b = (m.end - st.c.jd) / 365.2425; return `ages ${Math.floor(a)} to ${Math.floor(b)}`; });
+  const F = ofSample() ? 'the sample chart' : 'your chart';
+  $('periodRead').innerHTML = `<h3>${PN(k)}’s period: ${R.years} years</h3><p class="mute">${k === now ? 'Running now. ' : ''}In ${F}: ${spans.join(' and ') || 'not reached'}.</p>
+    <h4>What ${PN(k)} stands for</h4><p>${esc(R.governs)}</p>
+    <h4>When ${PN(k)} is well placed</h4><p>${esc(R.well)}</p>
+    <h4>When it is poorly placed</h4><p>${esc(R.hard)}</p>
+    ${list(`What helps in ${F}`, R.helps)}${list(`What asks for care in ${F}`, R.hinders)}<p style="margin-top:10px"><b>${esc(R.summary)}</b></p>
+    <details class="more"><summary>Where this comes from</summary><p><i>Brihat Parashara Hora Shastra</i> ${R.verses}, shortened and in today’s words; the years are from 46.15. The original talks of kings, land and cattle. ${esc(R.extra)}</p><p>This checks the planet’s house from the Lagna, its sign${k === 'mo' ? ', and whether the Moon was waning' : ''}. The text also weighs which planets sit with it or look at it, so read this as a first look, not a forecast. The shorter periods inside add their own colour.</p></details>
+    <div class="askbox"><p class="small mute">A question for reflection. This is a modern way to use the periods, not from Parashara.</p><p>${esc(R.ask)}</p></div>`;
+  if (focus) $('body').querySelector(`[data-bp="${k}"]`).focus({ preventScroll: true });
+}
+const pickPlanet = e => { const g = e.target.closest('[data-bp]'); if (g) { st.planet = g.dataset.bp; renderPeriods(true); } };
+$('body').addEventListener('click', pickPlanet);
+$('body').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pickPlanet(e); } });
+$('bodyText').addEventListener('click', e => { const b = e.target.closest('[data-body]'); if (!b) return; st.bodyText = b.dataset.body; renderPeriods(); $('bodyText').querySelector(`[data-body="${st.bodyText}"]`).focus(); });
+
 /* ---------- agreement against strength ---------- */
 const LANES = [[3, 'All three support'], [2, 'Two support'], [0, 'No strong lean'], [-2, 'Two press'], [-3, 'All three press']];
 const levelTone = l => tone(l > 0 ? 'support' : l < 0 ? 'pressure' : null, Math.abs(l));
@@ -589,7 +628,7 @@ function renderGyroPick() {
 }
 
 /* ---------- all ---------- */
-function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderBrief(); renderTheme(); renderHouse(); renderConv(); renderLife(); renderTiming(); renderMap(); renderBala(); renderGyroPick(); drawGyro(); }
+function renderAll() { renderChips(); renderSens(); renderWheel(); renderDetail(); renderBrief(); renderTheme(); renderHouse(); renderConv(); renderLife(); renderTiming(); st.planet = null; renderPeriods(); renderMap(); renderBala(); renderGyroPick(); drawGyro(); }
 
 /* ---------- events ---------- */
 function choose(el) {
@@ -679,7 +718,7 @@ function setView(v) {
 $('viewSimple').addEventListener('click', () => setView('simple'));
 $('viewDetailed').addEventListener('click', () => setView('detailed'));
 $('moreBtn').addEventListener('click', () => { setView('detailed'); $('frames').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); });
-const SECTIONS = ['themes', 'wheel-sec', 'frames', 'convergence', 'timing', 'map', 'strength'];
+const SECTIONS = ['themes', 'wheel-sec', 'frames', 'convergence', 'timing', 'periods', 'map', 'strength'];
 function showHashSection() { // a link straight to a section opens the view that has it
   const id = location.hash.slice(1);
   if (id === 'method') $('methodBox').open = true;

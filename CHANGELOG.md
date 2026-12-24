@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.6.0 — 2026-12-24
+
+- **The nine planetary periods.** For each planet: how long its period lasts, when it falls in this chart, what Parashara says
+  it can bring when well or poorly placed, and which of those conditions this chart meets, with verse numbers.
+- **Planets in the body.** Where the *Garuda Purana* and the *Yogini Hridaya* place the nine planets, on a figure. A note
+  explains why the page does not assign planets to chakras: modern lists disagree and we found no older text that does.
+
 ## 2.5.0 — 2026-12-24
 
 - **Life in years.** Every year from birth to age 107 in one picture, coloured by its house, with the planetary period

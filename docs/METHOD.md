@@ -75,3 +75,24 @@ within 3, motional within 5.
 *Brihat Parashara Hora Shastra*, Sudarshana Chakra chapter (74 or 76 by edition), tr. R. Santhanam.
 B. V. Raman, *Graha and Bhava Balas*. Paul Schlyter, *How to compute planetary positions*.
 PyJHora, used only to check figures.
+
+## The nine periods and the planets in the body
+
+Period readings paraphrase BPHS (Santhanam numbering): governance 3.12-13 and 32.18-24, years 46.15, results chapter 47. The
+page checks the lord's house from the Lagna, its sign and, for the Moon, whether it was waning. It does not check the company
+and aspects the text also weighs, and says so. The questions for reflection are modern and labelled.
+
+| Planet | Garuda Purana 2.32.117-119 | Yogini Hridaya 3.21-25 |
+|---|---|---|
+| Sun | nada centre | just below the heart |
+| Moon | bindu centre | bindu, between the brows |
+| Mars | eyes | eyes |
+| Mercury | heart | just above the heart |
+| Jupiter | Vishnu's place (belly in the Shaktananda Tarangini) | throat |
+| Venus | the seed | heart |
+| Saturn | navel | navel |
+| Rahu | mouth | mouth |
+| Ketu | base of the trunk (payu) | base of the trunk (payu) |
+
+Neither text makes a planet the ruler of a chakra. Modern planet-to-chakra lists differ from one another, so none is used.
+Purnananda's account of the six chakras was checked from verse 21 on only; it names no planet there beyond the Sun and Moon.

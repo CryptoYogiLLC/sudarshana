@@ -192,3 +192,29 @@ test('strengthMap places every house once, in the zone its colour and strength s
     }
   }
 });
+
+test('periodReading follows BPHS 46 and 47: years, both sides, and only the conditions this chart meets', () => {
+  const YEARS = { su: 6, mo: 10, ma: 7, ra: 18, ju: 16, sa: 19, me: 17, ke: 7, ve: 20 }, P = R.PERIODS;
+  assert.deepEqual(Object.fromEntries(Object.keys(P).map(k => [k, P[k].years])), YEARS);
+  // BPHS 47: houses from the Lagna named for a favourable and an unfavourable period
+  const GOOD = { su: [1, 4, 7, 10, 11], mo: [1, 4, 5, 7, 9, 10, 11], ma: [1, 2, 3, 4, 7, 10, 11], ra: [1, 3, 4, 7, 10, 11], ju: [5, 9, 10], sa: [3, 11], me: [5, 9, 11], ke: [1, 3, 4, 5, 6, 7, 9, 10, 11], ve: [1, 4, 5, 7, 9, 10] };
+  const HARD = { su: [6, 8, 12], mo: [6, 8, 12], ma: [6, 8, 12], ra: [8, 12], ju: [6, 8], sa: [6, 8, 12], me: [6, 8, 12], ke: [2, 8, 12], ve: [6, 8, 12] };
+  for (const { cc } of all) for (const k of Object.keys(P)) {
+    const r = R.periodReading(cc, k), h = J.house(cc.lagna, cc.P[k].sign), joined = s => r[s].join(' ');
+    assert.equal(/house \d/.test(joined('helps')), GOOD[k].includes(h), `${k} in ${h}`);
+    assert.equal(/house \d/.test(joined('hinders')), HARD[k].includes(h), `${k} in ${h}`);
+    const sign = cc.P[k].sign, ex = { su: 0, mo: 1, ma: 9, me: 5, ju: 3, ve: 11, sa: 6, ra: 1, ke: 7 }[k];
+    assert.equal(/exalt/.test(joined('helps')), sign === ex); assert.equal(/debilit/.test(joined('hinders')), sign === (ex + 6) % 12);
+    assert.equal(r.lean, r.helps.length && r.hinders.length ? 'mixed' : r.helps.length ? 'favourable' : r.hinders.length ? 'demanding' : 'open');
+    assert.ok(r.summary.length > 30 && r.well.length > 30 && r.hard.length > 30 && r.ask.endsWith('?') && /^47\.\d/.test(r.verses));
+    assert.ok(!/undefined|NaN/.test(JSON.stringify(r)) && !/disease|cancer|cure/i.test(JSON.stringify(r)));
+  }
+});
+
+test('BODY gives each text its own nine places and never a chakra ruler', () => {
+  assert.deepEqual(R.BODY.map(b => b.id), ['garuda', 'yogini']);
+  const at = Object.fromEntries(R.BODY.map(b => [b.id, b.at]));
+  for (const b of R.BODY) { assert.equal(Object.keys(b.at).length, 9); assert.ok(b.source && b.verses && b.note); }
+  assert.match(at.garuda.me[1], /heart/); assert.match(at.yogini.ve[1], /heart/); assert.match(at.yogini.ju[1], /throat/);
+  for (const t of ['garuda', 'yogini']) { assert.match(at[t].sa[1], /navel/); assert.match(at[t].ma[1], /eyes/); assert.match(at[t].ra[1], /mouth/); assert.match(at[t].ke[1], /base/); }
+});
